@@ -90,4 +90,16 @@ describe("calculateFifo", () => {
     expect(r.realizedSells[0].timestamp).toBe("2024-02-01");
     expect(r.realizedSells[1].pnlUsd).toBeCloseTo(900);
   });
+
+  it("preserves input order for buys sharing a timestamp (stable FIFO)", () => {
+    const r = calculateFifo([
+      buy(100, 1000, 10, "2024-01-01"), // $10 lot, first in
+      buy(100, 3000, 30, "2024-01-01"), // $30 lot, same timestamp
+      sell(100, 4000, 40, "2024-02-01"), // $40/unit
+    ]);
+    // Stable sort keeps the $10 lot first, so FIFO consumes it: (40-10)*100 = 3000.
+    expect(r.realizedPnlUsd).toBeCloseTo(3000);
+    expect(r.currentHolding).toBeCloseTo(100);
+    expect(r.averageBuyPriceUsd).toBeCloseTo(30); // the $30 lot remains
+  });
 });

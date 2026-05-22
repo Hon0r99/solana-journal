@@ -161,4 +161,35 @@ describe("parseSwap", () => {
     );
     expect(t).toBeNull();
   });
+
+  it("skips a leg that mixes native SOL and a token (ambiguous)", () => {
+    const t = parseSwap(
+      baseTx({
+        events: {
+          swap: {
+            nativeInput: { account: WALLET, amount: "1000000000" },
+            tokenInputs: [tokenLeg(BONK, "1", 5)], // native + token in one leg
+            tokenOutputs: [tokenLeg(MINTS.USDC, "1", 6)],
+          },
+        },
+      }),
+      WALLET,
+    );
+    expect(t).toBeNull();
+  });
+
+  it("treats a zero-amount native leg as no native (unresolvable input)", () => {
+    const t = parseSwap(
+      baseTx({
+        events: {
+          swap: {
+            nativeInput: { account: WALLET, amount: "0" },
+            tokenOutputs: [tokenLeg(BONK, "1", 5)],
+          },
+        },
+      }),
+      WALLET,
+    );
+    expect(t).toBeNull();
+  });
 });

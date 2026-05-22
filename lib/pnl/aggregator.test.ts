@@ -69,6 +69,27 @@ describe("tradeToAssetEvent", () => {
     );
     expect(ae).toBeNull();
   });
+
+  it("yields zero USD for a SOL-paired trade when the SOL price is missing", () => {
+    // Price enrichment can fail at sync time, leaving sol_price_usd_at_time null.
+    const ae = tradeToAssetEvent(makeTrade({ sol_price_usd_at_time: null }));
+    expect(ae?.event.costUsd).toBe(0);
+    expect(ae?.event.costSol).toBeCloseTo(1); // SOL leg is still valued in SOL
+  });
+
+  it("yields zero SOL for a stablecoin trade when the SOL price is missing", () => {
+    const ae = tradeToAssetEvent(
+      makeTrade({
+        token_in_mint: MINTS.USDC,
+        token_in_symbol: "USDC",
+        token_in_amount: "10000000", // 10 USDC (6 decimals)
+        token_in_decimals: 6,
+        sol_price_usd_at_time: null,
+      }),
+    );
+    expect(ae?.event.costUsd).toBeCloseTo(10); // stablecoin ≈ $1
+    expect(ae?.event.costSol).toBe(0); // no NaN, no divide-by-zero
+  });
 });
 
 describe("aggregatePositions", () => {
