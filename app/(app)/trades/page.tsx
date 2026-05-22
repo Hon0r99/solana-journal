@@ -80,8 +80,8 @@ export default async function TradesPage({
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">No trades match these filters.</p>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="border-b border-border bg-muted/40 text-left text-muted-foreground">
               <tr>
                 <th className="px-4 py-2 font-medium">Date</th>

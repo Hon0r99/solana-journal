@@ -178,11 +178,14 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 10 — Polish
 *Goal: make it feel finished.*
 
-- [ ] Empty states, error handling, loading skeletons across pages.
-- [ ] Mobile-responsive pass (works on mobile; desktop-optimized).
-- [ ] Analytics: PostHog basic. ⚠️ Adds `posthog-js` — flag before installing.
-- [ ] Copy + a11y pass per branding (neutral, no hype).
-- **Verify:** clean UX on empty/error/loading; readable on mobile.
+- [x] `app/(app)/loading.tsx` (skeleton) + `error.tsx` (retry) + global `not-found.tsx`.
+      Per-page empty states already exist (dashboard/trades/positions).
+- [x] Mobile: tables scroll horizontally (`overflow-x-auto` + min-width); nav wraps.
+- [x] PostHog analytics (`posthog-js`, approved): client `PostHogProvider` with manual
+      pageview capture; no-op when `NEXT_PUBLIC_POSTHOG_KEY` is unset.
+- [x] Copy/a11y: labelled inputs, `aria-busy` on loading, button text — light pass.
+- **Verify:** ✅ home/pricing 200 (provider doesn't break SSR), 404 returns 404,
+      typecheck + build + tests (23/23) clean.
 - **Commit:** `chore: empty states + polish`, `feat: analytics`
 
 ## Phase 11 — Deploy
