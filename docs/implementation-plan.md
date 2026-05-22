@@ -144,15 +144,21 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 8 — Payments + trial gating
 *Goal: turn the trial into revenue.*
 
-- [ ] Trial set at signup (7 days) — confirm wiring from Phase 1.
-- [ ] Paywall card on `/dashboard` when status is not `trial`/`active`; gate access.
-- [ ] Two Stripe Payment Links (monthly $5, lifetime $29) with `client_reference_id=user_id`
-      and prefilled `customer_email`.
-- [ ] `lib/stripe/webhook.ts` + `POST /api/stripe/webhook` — verify signature
-      (`constructEventAsync` on Workers), handle `checkout.session.completed`,
-      `customer.subscription.deleted`, `customer.subscription.updated`.
-- [ ] Payment confirmation email (Resend).
-- **Verify:** Stripe CLI test events flip `subscription_status`; paywall disappears.
+- [x] Trial set at signup (7 days) — confirmed (Phase 1 `createUser`).
+- [x] `lib/subscription.ts` `hasActiveAccess`; `(app)` layout gates ALL app pages — renders
+      `Paywall` (header/sign-out kept) when trial expired / not active.
+- [x] `Paywall` builds the two Stripe Payment Link URLs with `client_reference_id` +
+      `prefilled_email` (links from env; graceful when unset).
+- [x] `lib/stripe/webhook.ts` + `POST /api/stripe/webhook` — verify via
+      `constructEventAsync` + `createSubtleCryptoProvider` (Workers); handle
+      checkout.session.completed (→ activate, mode→type), subscription.updated (→ period),
+      subscription.deleted (→ cancelled). User matched by `client_reference_id` /
+      `stripe_customer_id`.
+- [x] Payment confirmation email (Resend) on checkout completed.
+- [x] Env: `STRIPE_SECRET_KEY`, `STRIPE_PAYMENT_LINK_MONTHLY/_LIFETIME`.
+- **Verify:** ✅ live — expired trial shows the paywall; a hand-signed
+      checkout.session.completed (valid sig → 200, bad sig → 400) flips the user to
+      active/monthly and the paywall disappears. Typecheck + build + tests (23/23) clean.
 - **Commit:** `feat: paywall + trial gating`, `feat: stripe webhook`
 
 ## Phase 9 — Settings

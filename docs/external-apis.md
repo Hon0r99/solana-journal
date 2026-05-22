@@ -54,7 +54,14 @@ those limits.
   - `customer.subscription.deleted`
   - `customer.subscription.updated`
 - **Security:** webhook secret stored in an env variable. **Verify the signature on every
-  request.**
+  request** — on Workers use `constructEventAsync` + `Stripe.createSubtleCryptoProvider()`
+  (the sync `constructEvent` needs Node crypto).
+- **Env vars:** `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, and the link URLs
+  `STRIPE_PAYMENT_LINK_MONTHLY` / `STRIPE_PAYMENT_LINK_LIFETIME`. The app appends
+  `client_reference_id` (user id) and `prefilled_email` to each link at render time.
+- **Mapping:** `checkout.session.completed` carries `client_reference_id` (→ user) and
+  `mode` (`subscription` = monthly, `payment` = lifetime); later subscription events are
+  matched to the user via the stored `stripe_customer_id`.
 
 ## Resend
 

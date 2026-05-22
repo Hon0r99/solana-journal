@@ -11,6 +11,13 @@ RESEND_API_KEY=
 # Stripe webhook signing secret (verify webhook signatures)
 STRIPE_WEBHOOK_SECRET=
 
+# Stripe API secret key (used to init the SDK)
+STRIPE_SECRET_KEY=
+
+# Stripe Payment Link URLs (created manually in the Stripe dashboard)
+STRIPE_PAYMENT_LINK_MONTHLY=
+STRIPE_PAYMENT_LINK_LIFETIME=
+
 # Secret used to sign/verify magic-link tokens
 MAGIC_LINK_SIGNING_SECRET=
 

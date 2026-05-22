@@ -1,7 +1,13 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { newId } from "@/lib/ids";
 import type { PositionInput } from "@/lib/pnl/aggregator";
-import type { PositionRow, SyncJobRow, TradeRow, UserRow } from "./schema";
+import type {
+  PositionRow,
+  SubscriptionType,
+  SyncJobRow,
+  TradeRow,
+  UserRow,
+} from "./schema";
 
 // Access the D1 binding from within a request scope.
 // Always use parameterized queries: db.prepare(sql).bind(...args).
@@ -36,6 +42,57 @@ export async function createUser(input: CreateUserInput): Promise<void> {
        VALUES (?, ?, ?, 'trial', ?)`,
     )
     .bind(input.id, input.email, input.walletAddress, input.trialEndsAt)
+    .run();
+}
+
+export async function getUserByStripeCustomerId(
+  customerId: string,
+): Promise<UserRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM users WHERE stripe_customer_id = ?")
+    .bind(customerId)
+    .first<UserRow>();
+}
+
+// Mark a subscription active (checkout completed). For lifetime, ends_at is null.
+export async function activateSubscription(
+  userId: string,
+  type: SubscriptionType,
+  stripeCustomerId: string | null,
+  subscriptionEndsAt: string | null,
+): Promise<void> {
+  await getDb()
+    .prepare(
+      `UPDATE users
+       SET subscription_status = 'active', subscription_type = ?,
+           stripe_customer_id = COALESCE(?, stripe_customer_id),
+           subscription_ends_at = ?, updated_at = ?
+       WHERE id = ?`,
+    )
+    .bind(type, stripeCustomerId, subscriptionEndsAt, new Date().toISOString(), userId)
+    .run();
+}
+
+// Refresh the paid-through date (subscription renewed/updated).
+export async function updateSubscriptionPeriod(
+  customerId: string,
+  subscriptionEndsAt: string,
+): Promise<void> {
+  await getDb()
+    .prepare(
+      `UPDATE users SET subscription_status = 'active', subscription_ends_at = ?, updated_at = ?
+       WHERE stripe_customer_id = ?`,
+    )
+    .bind(subscriptionEndsAt, new Date().toISOString(), customerId)
+    .run();
+}
+
+export async function cancelSubscriptionByCustomer(customerId: string): Promise<void> {
+  await getDb()
+    .prepare(
+      "UPDATE users SET subscription_status = 'cancelled', updated_at = ? WHERE stripe_customer_id = ?",
+    )
+    .bind(new Date().toISOString(), customerId)
     .run();
 }
 

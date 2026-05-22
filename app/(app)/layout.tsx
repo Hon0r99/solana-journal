@@ -2,7 +2,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { hasActiveAccess } from "@/lib/subscription";
 import { LogoutButton } from "@/components/shared/logout-button";
+import { Paywall } from "./paywall";
 
 // Authenticated, per-user pages — never statically prerendered.
 export const dynamic = "force-dynamic";
@@ -10,6 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/start");
+  const gated = !hasActiveAccess(user);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -35,7 +38,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-8">
+        {gated ? <Paywall user={user} /> : children}
+      </main>
     </div>
   );
 }
