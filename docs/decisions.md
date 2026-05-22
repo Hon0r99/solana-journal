@@ -35,11 +35,12 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
   trackable asset).
 - **PnL split USD + SOL.** SOL-paired trades give exact SOL PnL from trade data; USD needs
   SOL/USD at trade time. Stablecoin-paired trades give exact USD; SOL needs the price.
-- ⚠️ **OPEN — historical SOL/USD source (Phase 4).** Jupiter Price API is current-only.
-  To value SOL-paired trades in USD we need SOL/USD at each trade's block time. Options to
-  decide in Phase 4: a historical price API (e.g. CoinGecko/Birdeye, adds an integration),
-  or use the current price as an approximation (simple, but wrong for old trades; SOL-
-  denominated PnL stays exact regardless).
+- **Historical SOL/USD source = CoinGecko historical (decided 2026-05-23).** Jupiter is
+  current-only, so SOL/USD at each trade's block time comes from CoinGecko's daily
+  historical price (`/coins/solana/history?date=DD-MM-YYYY`), cached permanently per date
+  in D1 (history doesn't change). Daily granularity is fine for valuation. Wiring lands in
+  Phase 4 — note CoinGecko's free tier now needs a demo API key (flag the dep/key + the
+  new cache migration at Phase 4 start).
 **Consequences:** the FIFO engine takes `sol_price_usd_at_time` as input and is fully
 unit-tested; Phase 4 must populate that field (pending the source decision above).
 

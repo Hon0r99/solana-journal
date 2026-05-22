@@ -85,10 +85,12 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 4 — Sync orchestration
 *Goal: wire ingestion + PnL together behind one trigger.*
 
+- [ ] CoinGecko historical SOL/USD client + permanent per-date D1 cache (new migration).
+      ⚠️ flag the dep + demo API key at the start of this phase.
 - [ ] `POST /api/sync` — auth → rate limit (max 1/hour per user via `sync_jobs`) →
       status `syncing` → fetch newer than `last_signature` → parse → insert trades
-      (dedupe on wallet+signature) → enrich with Jupiter price at trade time →
-      recalc positions → update `sync_jobs`.
+      (dedupe on wallet+signature) → enrich each trade with CoinGecko SOL/USD at its
+      block date → recalc positions (aggregator) → update `sync_jobs`.
 - [ ] Trigger initial sync on first login (after `/auth/verify`).
 - **Verify:** first sync populates `trades` + `positions` for a real wallet; a second sync
       within the hour is rejected by the rate limit.
