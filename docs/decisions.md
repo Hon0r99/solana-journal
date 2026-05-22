@@ -21,6 +21,23 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Helius ingestion choices (Phase 2)
+
+**Context:** parsing on-chain swaps from the Helius enhanced transactions API.
+**Decisions:**
+- **Amounts stored as raw base-unit integer strings** + a separate `*_decimals` column
+  (e.g. 1 SOL → `token_in_amount = "1000000000"`, `decimals = 9`). Exact, no float; the
+  UI/PnL layer scales by `10^decimals`. This is what `money.ts` (Phase 3) will operate on.
+- **Parser keys off `events.swap`** (Helius normalizes it from the swapper's perspective:
+  inputs = sold, outputs = bought). Source string → `dex` enum.
+- **MVP skips** (returns null): failed txs, sources other than Jupiter/Raydium/Orca,
+  token-to-token swaps with no SOL/stablecoin leg, and ambiguous multi-leg swaps. These
+  are conscious gaps — token-to-token PnL is a v1.1 item.
+- **Cache key uses `''` for the first page** because SQLite treats NULLs as distinct in a
+  UNIQUE index, which would defeat first-page dedup.
+**Consequences:** untracked DEXes/token-to-token swaps simply won't appear yet. Live Helius
+verification needs a real API key; the parser (the important logic) is unit-tested offline.
+
 ## 2026-05-23 — Auth & foundation choices (Phase 0/1)
 
 **Context:** building passwordless auth and the shared lib foundation.

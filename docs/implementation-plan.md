@@ -54,14 +54,16 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 2 — Transaction ingestion (Helius)
 *Goal: pull a wallet's swaps and turn raw transactions into trade records.*
 
-- [ ] Migration `0002` — Helius response cache table (wallet + range key, payload, fetched_at).
-- [ ] `lib/helius/types.ts` — real enhanced-transactions response types.
-- [ ] `lib/helius/client.ts` — fetch `/v0/addresses/{address}/transactions`, paginate with
-      `before`, API key from env, **cache every response in D1 ≥24h**.
-- [ ] `lib/helius/parser.ts` — detect swaps (Jupiter/Raydium/Orca), map to trade rows;
-      MVP scope = SOL/stablecoin-paired only; ignore failed transactions.
-- [ ] `lib/helius/parser.test.ts` — unit tests over fixture responses (the required tests).
-- **Verify:** `pnpm test` green; a manual fetch for a real wallet yields parsed trades.
+- [x] Migration `0002` — Helius response cache (keyed by wallet + cursor, `''` = first page).
+- [x] `lib/helius/types.ts` — enhanced-transactions types (modeled around `events.swap`).
+- [x] `lib/helius/client.ts` — `fetchTransactionsPage` (cached ≥24h per wallet+cursor) +
+      `fetchRecentTransactions` (paginates with `before` up to a max count).
+- [x] `lib/helius/parser.ts` — `parseSwap`: maps `events.swap` → trade rows; ignores failed
+      txs, non-jupiter/raydium/orca sources, non-quote (token-to-token), and ambiguous
+      multi-leg swaps.
+- [x] `lib/helius/parser.test.ts` — 8 unit tests (buy/sell, stablecoin, all skip cases).
+- **Verify:** ✅ `pnpm test` (8/8), typecheck + build clean, migration applies locally.
+      ⏳ Live fetch against a real wallet still pending a real `HELIUS_API_KEY` in `.dev.vars`.
 - **Commit:** `feat: helius client + caching`, `feat: swap parser + tests`
 
 ## Phase 3 — PnL engine (FIFO)
