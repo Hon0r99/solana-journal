@@ -117,11 +117,18 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 6 — Trades list, detail, notes
 *Goal: browse and annotate trades.*
 
-- [ ] `GET /api/trades` — list with filters (token symbol, date range, profit/loss).
-- [ ] `/trades` — table + filter controls.
-- [ ] `/trades/[id]` — detail view + editable note.
-- [ ] `PATCH /api/trades/[id]/note` — zod-validate, ownership check.
-- **Verify:** filters work; opening a trade and saving a note persists.
+- [x] `/trades` — server component, table + filters by token (symbol/mint), date range,
+      and profit/loss, all via URL search params (GET form; no JS needed). Per-trade
+      realized P/L from `aggregateRealizedSells`. (No `GET /api/trades` route — the page
+      filters server-side; the stub was removed.)
+- [x] `/trades/[id]` — detail view (legs, DEX, SOL price, realized P/L, Solscan link).
+- [x] Editable note via **Server Action** (`saveTradeNote`, zod-validated, ownership in the
+      query's WHERE) + client `NoteEditor`. (No `PATCH` route — convention prefers Server
+      Actions for mutations; the stub was removed.)
+- [x] `lib/format.ts` `formatLeg` shared across recent-trades, list, and detail.
+- **Verify:** ✅ live — list shows correct per-trade P/L (+$30 / −$20), profit/loss + token
+      filters return the right rows, detail renders P/L + existing note. Tests 23/23,
+      typecheck + build clean.
 - **Commit:** `feat: trades list + filters`, `feat: trade detail + notes`
 
 ## Phase 7 — Positions

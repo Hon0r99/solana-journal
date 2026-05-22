@@ -1,4 +1,5 @@
 // Display formatting helpers (presentation only — numeric core lives in lib/money.ts).
+import { rawToNumber } from "./money";
 
 const usd = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -33,4 +34,14 @@ export function formatAmount(value: number): string {
 
 export function shortenAddress(address: string): string {
   return address.length <= 10 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
+}
+
+// "12.5 SOL" / "1,000 BONK" / "1,000 7xKX…AsU" — a single swap leg.
+export function formatLeg(
+  symbol: string | null,
+  mint: string,
+  amount: string,
+  decimals: number,
+): string {
+  return `${formatAmount(rawToNumber(amount, decimals))} ${symbol ?? shortenAddress(mint)}`;
 }

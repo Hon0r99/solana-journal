@@ -21,6 +21,20 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Trades: server-component filtering + Server Action notes (Phase 6)
+
+**Context:** the plan listed a `GET /api/trades` route and a `PATCH /api/trades/[id]/note`
+route, but CLAUDE.md says "Server Actions for mutations, Route Handlers for webhooks /
+public APIs."
+**Decision:** the `/trades` list is a server component that filters via URL search params
+(a plain GET form — works without JS); note editing is a Server Action (`saveTradeNote`).
+Both 501 stub routes were removed.
+**Why:** these are internal read/mutation, not public HTTP APIs — the route handlers would
+have no consumer. This matches the stated conventions and avoids dead endpoints.
+**Consequences:** no programmatic `/api/trades` for external callers (add later if needed).
+Per-trade realized P/L is computed on read via `aggregateRealizedSells`; if the trades
+list gets slow at scale, persist per-trade P/L (see the Phase 5 note).
+
 ## 2026-05-23 — PnL engine choices (Phase 3)
 
 **Context:** implementing FIFO realized-PnL and the supporting price/number helpers.

@@ -193,6 +193,24 @@ export async function getTradesByUser(userId: string): Promise<TradeRow[]> {
 
 // Insert trades, ignoring ones already stored (unique wallet + signature). Returns the
 // number of newly inserted rows.
+export async function getTradeById(id: string, userId: string): Promise<TradeRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM trades WHERE id = ? AND user_id = ?")
+    .bind(id, userId)
+    .first<TradeRow>();
+}
+
+export async function updateTradeNote(
+  id: string,
+  userId: string,
+  note: string | null,
+): Promise<void> {
+  await getDb()
+    .prepare("UPDATE trades SET note = ? WHERE id = ? AND user_id = ?")
+    .bind(note, id, userId)
+    .run();
+}
+
 export async function insertTradesBatch(
   rows: Omit<TradeRow, "id" | "created_at">[],
 ): Promise<number> {

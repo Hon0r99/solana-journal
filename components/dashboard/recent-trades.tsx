@@ -1,12 +1,6 @@
 import Link from "next/link";
 import type { TradeRow } from "@/lib/db/schema";
-import { rawToNumber } from "@/lib/money";
-import { formatAmount, shortenAddress } from "@/lib/format";
-
-function leg(symbol: string | null, mint: string, amount: string, decimals: number): string {
-  const label = symbol ?? shortenAddress(mint);
-  return `${formatAmount(rawToNumber(amount, decimals))} ${label}`;
-}
+import { formatLeg } from "@/lib/format";
 
 export function RecentTrades({ trades }: { trades: TradeRow[] }) {
   return (
@@ -28,9 +22,9 @@ export function RecentTrades({ trades }: { trades: TradeRow[] }) {
                 className="flex items-center justify-between px-5 py-3 text-sm hover:bg-accent"
               >
                 <span className="tabular-nums">
-                  {leg(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals)}
+                  {formatLeg(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals)}
                   {"  →  "}
-                  {leg(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals)}
+                  {formatLeg(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals)}
                 </span>
                 <span className="text-muted-foreground">{t.block_time.slice(0, 10)}</span>
               </Link>
