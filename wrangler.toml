@@ -1,0 +1,25 @@
+name = "solana-trading-journal"
+main = ".open-next/worker.js"
+compatibility_date = "2025-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Static assets produced by the OpenNext build.
+[assets]
+directory = ".open-next/assets"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+# Cloudflare D1 (SQLite). Create the DB with:
+#   pnpm wrangler d1 create solana-trading-journal
+# then paste the returned database_id below.
+[[d1_databases]]
+binding = "DB"
+database_name = "solana-trading-journal"
+database_id = "REPLACE_WITH_DB_ID"
+migrations_dir = "migrations"
+
+# Secrets are NOT stored here. Set them locally in `.dev.vars`, and in
+# production with `pnpm wrangler secret put <NAME>`:
+#   HELIUS_API_KEY, RESEND_API_KEY, STRIPE_WEBHOOK_SECRET, MAGIC_LINK_SIGNING_SECRET

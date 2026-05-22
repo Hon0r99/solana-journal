@@ -1,0 +1,29 @@
+# dependencies
+/node_modules
+.pnpm-store
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production / build
+/build
+
+# cloudflare / opennext
+/.open-next/
+/.wrangler/
+
+# env / secrets
+.env
+.env*.local
+.dev.vars
+.dev.vars.local
+
+# testing
+/coverage
+
+# misc
+.DS_Store
+*.log
+*.pem

@@ -1,0 +1,15 @@
+# Runtime secrets for local dev. Copy to `.dev.vars` (gitignored).
+# OpenNext exposes these via getCloudflareContext().env during `next dev`.
+# In production, set them with: pnpm wrangler secret put <NAME>
+
+# Helius API key (Solana transaction parsing)
+HELIUS_API_KEY=
+
+# Resend API key (magic link + payment emails)
+RESEND_API_KEY=
+
+# Stripe webhook signing secret (verify webhook signatures)
+STRIPE_WEBHOOK_SECRET=
+
+# Secret used to sign/verify magic-link tokens
+MAGIC_LINK_SIGNING_SECRET=
