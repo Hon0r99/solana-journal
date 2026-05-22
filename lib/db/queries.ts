@@ -308,6 +308,29 @@ export async function insertTradesBatch(
 
 // --- positions ---
 
+export async function updateUserWallet(userId: string, wallet: string): Promise<void> {
+  await getDb()
+    .prepare("UPDATE users SET wallet_address = ?, updated_at = ? WHERE id = ?")
+    .bind(wallet, new Date().toISOString(), userId)
+    .run();
+}
+
+// Wipe a user's synced data (used when switching wallets, before a fresh sync).
+export async function clearUserTradesAndPositions(userId: string): Promise<void> {
+  const db = getDb();
+  await db.batch([
+    db.prepare("DELETE FROM trades WHERE user_id = ?").bind(userId),
+    db.prepare("DELETE FROM positions WHERE user_id = ?").bind(userId),
+  ]);
+}
+
+export async function deleteSyncJob(wallet: string): Promise<void> {
+  await getDb()
+    .prepare("DELETE FROM sync_jobs WHERE wallet_address = ?")
+    .bind(wallet)
+    .run();
+}
+
 export async function getPositionsByUser(userId: string): Promise<PositionRow[]> {
   const { results } = await getDb()
     .prepare("SELECT * FROM positions WHERE user_id = ?")

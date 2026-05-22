@@ -164,9 +164,15 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 9 — Settings
 *Goal: let users manage their account.*
 
-- [ ] `/settings` — show email + wallet; change wallet (triggers re-sync); cancel
-      subscription (Stripe customer portal or cancel link).
-- **Verify:** wallet change re-syncs; cancel updates status.
+- [x] `/settings` — email (read-only), wallet form, subscription status (trial / monthly+
+      renewal / lifetime).
+- [x] Change wallet via Server Action: validate (zod), update wallet, wipe stale
+      trades/positions/sync_job, trigger a fresh sync (`ctx.waitUntil`).
+- [x] Cancel/manage subscription via Stripe billing portal (Server Action creates a portal
+      session; shown for active monthly subscribers).
+- **Verify:** ✅ settings page renders (email, wallet, trial status). Typecheck + build clean.
+      Wallet-change / portal Server Actions typechecked (portal needs real Stripe; actions
+      aren't curl-testable via the Next action protocol).
 - **Commit:** `feat: settings page`
 
 ## Phase 10 — Polish

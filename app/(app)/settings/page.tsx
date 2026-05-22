@@ -1,9 +1,66 @@
-// TODO: settings — email, wallet address, cancel subscription.
-export default function SettingsPage() {
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { WalletForm } from "./wallet-form";
+import { BillingButton } from "./billing-button";
+
+function date(value: string | null): string {
+  return value ? new Date(value).toLocaleDateString("en-US", { dateStyle: "medium" }) : "—";
+}
+
+export default async function SettingsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/start");
+
   return (
-    <div className="space-y-4">
+    <div className="max-w-2xl space-y-8">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-      <p className="text-sm text-muted-foreground">Account settings — coming soon.</p>
+
+      <section className="space-y-4 rounded-lg border border-border bg-card p-6 text-card-foreground">
+        <h2 className="text-sm font-medium">Account</h2>
+        <div className="space-y-1">
+          <p className="text-sm text-muted-foreground">Email</p>
+          <p className="text-sm">{user.email}</p>
+        </div>
+        <WalletForm initialWallet={user.wallet_address} />
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-border bg-card p-6 text-card-foreground">
+        <h2 className="text-sm font-medium">Subscription</h2>
+        <SubscriptionDetail user={user} />
+      </section>
     </div>
   );
+}
+
+function SubscriptionDetail({
+  user,
+}: {
+  user: Awaited<ReturnType<typeof getCurrentUser>>;
+}) {
+  if (!user) return null;
+
+  if (user.subscription_status === "active") {
+    if (user.subscription_type === "lifetime") {
+      return <p className="text-sm">Lifetime access — thanks for your support.</p>;
+    }
+    return (
+      <div className="space-y-3">
+        <p className="text-sm">
+          Monthly plan · renews {date(user.subscription_ends_at)}
+        </p>
+        <BillingButton />
+      </div>
+    );
+  }
+
+  if (user.subscription_status === "trial") {
+    return (
+      <p className="text-sm">
+        Free trial · ends {date(user.trial_ends_at)}. Subscribe from the dashboard when it
+        expires.
+      </p>
+    );
+  }
+
+  return <p className="text-sm">Your subscription has ended.</p>;
 }
