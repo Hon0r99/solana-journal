@@ -21,6 +21,28 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Parser: balance-change fallback for all DEXes (pump.fun, Meteora)
+
+**Context:** Helius only fills `events.swap` for a few DEXes (Jupiter/Raydium/Orca). Real
+wallets trade mostly on pump.fun (PUMP_AMM) and Meteora, which arrive as `type: "SWAP"`
+with **no** `events.swap` — so the original parser saw almost nothing (8 of ~145 swaps on
+the test wallet).
+**Decision:** keep the `events.swap` path, and add a fallback that derives the swap legs
+from the wallet's **net balance changes** (`accountData[].nativeBalanceChange` +
+`tokenBalanceChanges` where `userAccount === wallet`). Wrapped SOL folds into native (it
+nets to ~0). A clean swap = exactly one negative leg (sold) + one positive leg (bought);
+anything else is skipped. `normalizeDex(source)` maps any source to a label, and migration
+`0004` drops the `dex` CHECK so all DEXes can be stored.
+**Why:** the data is already in the Helius response we fetch — **zero extra API cost**.
+This is the single highest-impact change for real PnL.
+**Consequences:** the SOL leg is *net of fees/rent* (minor noise, arguably more honest);
+token-to-token swaps with no SOL/stable leg are still skipped (need historical token
+prices — deferred); `raw_data` storage grows with the higher trade volume (candidate to
+trim later).
+**Verified live:** re-syncing the test wallet jumped 8 → 145 trades (pumpfun 123, meteora
+14, raydium 8); dashboard shows realized PnL +$128.58, 69% win rate, best +$953.50, worst
+−$2,735.59 — real round-trip PnL where before it was $0.
+
 ## 2026-05-23 — Real-data verification findings (Helius + CoinGecko)
 
 **Context:** first end-to-end run against a real wallet with real API keys.

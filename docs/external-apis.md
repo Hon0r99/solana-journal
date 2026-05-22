@@ -16,6 +16,9 @@ those limits.
 - **Pagination:** yes — use the `before` parameter to paginate older transactions.
 - **Caching:** every successful response cached in D1 for **24h minimum**. Never call
   Helius for the same wallet+timerange combination twice.
+- **Parsing note:** Helius only populates `events.swap` for some DEXes (Jupiter/Raydium/
+  Orca). pump.fun/Meteora/etc. arrive as `type: "SWAP"` without it, so the parser falls
+  back to net balance changes in `accountData` (see `docs/decisions.md`). No extra calls.
 
 ## Jupiter Price API
 

@@ -127,17 +127,132 @@ describe("parseSwap", () => {
     expect(t).toBeNull();
   });
 
-  it("skips unsupported DEX sources", () => {
+  // DEXes without events.swap (pump.fun, Meteora, …) are parsed from net balance changes.
+  it("parses a balance-change buy (SOL -> token, e.g. pump.fun)", () => {
     const t = parseSwap(
-      baseTx({
-        source: "PUMP_FUN",
-        events: {
-          swap: {
-            nativeInput: { account: WALLET, amount: "1000000000" },
-            tokenOutputs: [tokenLeg(BONK, "1", 5)],
+      {
+        signature: "bc1",
+        timestamp: 1700000000,
+        type: "SWAP",
+        source: "PUMP_AMM",
+        transactionError: null,
+        feePayer: WALLET,
+        accountData: [
+          { account: WALLET, nativeBalanceChange: -5000000000, tokenBalanceChanges: [] },
+          {
+            account: "ata",
+            nativeBalanceChange: 0,
+            tokenBalanceChanges: [
+              {
+                userAccount: WALLET,
+                tokenAccount: "ata",
+                mint: BONK,
+                rawTokenAmount: { tokenAmount: "1000000", decimals: 5 },
+              },
+            ],
           },
-        },
-      }),
+        ],
+      },
+      WALLET,
+    );
+    expect(t?.dex).toBe("pumpfun");
+    expect(t?.token_in_mint).toBe(MINTS.SOL);
+    expect(t?.token_in_amount).toBe("5000000000");
+    expect(t?.token_out_mint).toBe(BONK);
+    expect(t?.token_out_amount).toBe("1000000");
+  });
+
+  it("parses a balance-change sell (token -> SOL), netting wrapped SOL", () => {
+    const t = parseSwap(
+      {
+        signature: "bc2",
+        timestamp: 1700000000,
+        type: "SWAP",
+        source: "METEORA_DAMM_V2",
+        transactionError: null,
+        feePayer: WALLET,
+        accountData: [
+          { account: WALLET, nativeBalanceChange: 2000000000, tokenBalanceChanges: [] },
+          {
+            account: "ata",
+            nativeBalanceChange: 0,
+            tokenBalanceChanges: [
+              {
+                userAccount: WALLET,
+                tokenAccount: "ata",
+                mint: BONK,
+                rawTokenAmount: { tokenAmount: "-1000000", decimals: 5 },
+              },
+              // wrapped SOL that opens and closes within the tx nets to zero
+              {
+                userAccount: WALLET,
+                tokenAccount: "wsol",
+                mint: MINTS.SOL,
+                rawTokenAmount: { tokenAmount: "0", decimals: 9 },
+              },
+            ],
+          },
+        ],
+      },
+      WALLET,
+    );
+    expect(t?.dex).toBe("meteora");
+    expect(t?.token_in_mint).toBe(BONK);
+    expect(t?.token_in_amount).toBe("1000000");
+    expect(t?.token_out_mint).toBe(MINTS.SOL);
+    expect(t?.token_out_amount).toBe("2000000000");
+  });
+
+  it("skips a balance-change swap with no net wallet change", () => {
+    const t = parseSwap(
+      {
+        signature: "bc3",
+        timestamp: 1700000000,
+        type: "SWAP",
+        source: "PUMP_AMM",
+        transactionError: null,
+        accountData: [{ account: WALLET, nativeBalanceChange: 0, tokenBalanceChanges: [] }],
+      },
+      WALLET,
+    );
+    expect(t).toBeNull();
+  });
+
+  it("skips a balance-change token-to-token swap (no quote leg)", () => {
+    const t = parseSwap(
+      {
+        signature: "bc4",
+        timestamp: 1700000000,
+        type: "SWAP",
+        source: "PUMP_AMM",
+        transactionError: null,
+        accountData: [
+          {
+            account: "a1",
+            nativeBalanceChange: 0,
+            tokenBalanceChanges: [
+              {
+                userAccount: WALLET,
+                tokenAccount: "a1",
+                mint: BONK,
+                rawTokenAmount: { tokenAmount: "-1000000", decimals: 5 },
+              },
+            ],
+          },
+          {
+            account: "a2",
+            nativeBalanceChange: 0,
+            tokenBalanceChanges: [
+              {
+                userAccount: WALLET,
+                tokenAccount: "a2",
+                mint: RANDOM,
+                rawTokenAmount: { tokenAmount: "2000000", decimals: 6 },
+              },
+            ],
+          },
+        ],
+      },
       WALLET,
     );
     expect(t).toBeNull();

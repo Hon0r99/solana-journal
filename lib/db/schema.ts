@@ -4,7 +4,16 @@
 
 export type SubscriptionStatus = "trial" | "active" | "cancelled" | "expired";
 export type SubscriptionType = "monthly" | "lifetime";
-export type Dex = "jupiter" | "raydium" | "orca";
+// Normalized DEX label. Known values get autocomplete; any source string is allowed
+// (the `dex` column dropped its CHECK in migration 0004 to support all DEXes).
+export type Dex =
+  | "jupiter"
+  | "raydium"
+  | "orca"
+  | "pumpfun"
+  | "meteora"
+  | "phoenix"
+  | (string & {});
 export type SyncStatus = "pending" | "syncing" | "completed" | "failed";
 
 export interface UserRow {

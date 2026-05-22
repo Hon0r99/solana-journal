@@ -30,11 +30,22 @@ export interface HeliusTransactionEvents {
   swap?: HeliusSwapEvent;
 }
 
+// Per-account net changes within a transaction — the basis for parsing swaps on DEXes
+// that Helius doesn't enrich with `events.swap` (pump.fun, Meteora, …).
+export interface HeliusAccountData {
+  account: string;
+  nativeBalanceChange: number; // lamports, net (already minus fees for the fee payer)
+  tokenBalanceChanges?: HeliusTokenBalanceChange[];
+}
+
 export interface HeliusTransaction {
   signature: string;
   timestamp: number; // unix seconds
   type?: string;
-  source?: string; // e.g. "JUPITER", "RAYDIUM", "ORCA", "PUMP_FUN"
+  source?: string; // e.g. "JUPITER", "RAYDIUM", "ORCA", "PUMP_AMM", "METEORA_DAMM_V2"
+  fee?: number;
+  feePayer?: string;
   transactionError?: unknown | null;
   events?: HeliusTransactionEvents;
+  accountData?: HeliusAccountData[];
 }
