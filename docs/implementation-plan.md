@@ -69,14 +69,17 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 3 — PnL engine (FIFO)
 *Goal: the most important business logic — turn trades into realized PnL + positions.*
 
-- [ ] `lib/jupiter/client.ts` + `lib/jupiter/prices.ts` — SOL/USD at trade time
-      (permanent cache) and current prices (1h cache).
-- [ ] `lib/pnl/fifo.ts` — FIFO over a token's chronologically sorted trades → realized PnL
-      (USD + SOL), remaining lots, current holding, weighted avg buy price.
-- [ ] `lib/pnl/aggregator.ts` — group trades by mint, run FIFO, produce `positions` rows.
-- [ ] `lib/pnl/fifo.test.ts` — the critical tests: multiple lots, partial fills across lots,
-      dust, sell-with-no-prior-buy, SOL- vs USDC-paired (the required tests).
-- **Verify:** `pnpm test` green against hand-computed scenarios.
+- [x] `lib/money.ts` — `rawToNumber` (base-unit string → number); PnL math uses f64.
+- [x] `lib/jupiter/client.ts` + `lib/jupiter/prices.ts` — current USD prices + SOL/USD.
+      ⚠️ Jupiter has **no historical** endpoint; SOL/USD-at-trade-time sourcing is an open
+      Phase 4 decision. Current-price 1h cache deferred (no consumer until v1.1 unrealized).
+- [x] `lib/pnl/fifo.ts` — pure FIFO → realized PnL (USD + SOL), remaining lots, holding,
+      weighted avg cost. Uncovered sells (buy predates window) ignored for PnL.
+- [x] `lib/pnl/aggregator.ts` — `tradeToAssetEvent` (SOL/stablecoin valuation) +
+      `aggregatePositions` (group by mint, run FIFO). Pure; Phase 4 upserts the rows.
+- [x] `lib/pnl/fifo.test.ts` + `lib/pnl/aggregator.test.ts` — 12 tests (multiple lots,
+      partial fills, dust, sell-no-buy, oversell, SOL- vs USDC-paired, grouping).
+- **Verify:** ✅ `pnpm test` (20/20 total), typecheck + build clean.
 - **Commit:** `feat: jupiter prices`, `feat: FIFO PnL engine + tests`
 
 ## Phase 4 — Sync orchestration

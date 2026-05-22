@@ -21,6 +21,28 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — PnL engine choices (Phase 3)
+
+**Context:** implementing FIFO realized-PnL and the supporting price/number helpers.
+**Decisions:**
+- **f64 for PnL math (no decimal library).** Amounts convert from raw base-unit strings to
+  `number` via `lib/money.ts`; PnL values are for reporting, not settlement, so f64's
+  ~15-16 significant digits suffice. Revisit with a decimal lib only if precision bites.
+- **Uncovered sells ignored for PnL.** When a sell exceeds known lots (the buy predates the
+  ~1000-tx synced window), the excess realizes nothing rather than assuming a $0 cost basis
+  (which would fabricate profit). Conservative; may revisit with deeper history sync (v1.1).
+- **Quote-to-quote trades skipped** in aggregation (SOL↔stablecoin conversions have no
+  trackable asset).
+- **PnL split USD + SOL.** SOL-paired trades give exact SOL PnL from trade data; USD needs
+  SOL/USD at trade time. Stablecoin-paired trades give exact USD; SOL needs the price.
+- ⚠️ **OPEN — historical SOL/USD source (Phase 4).** Jupiter Price API is current-only.
+  To value SOL-paired trades in USD we need SOL/USD at each trade's block time. Options to
+  decide in Phase 4: a historical price API (e.g. CoinGecko/Birdeye, adds an integration),
+  or use the current price as an approximation (simple, but wrong for old trades; SOL-
+  denominated PnL stays exact regardless).
+**Consequences:** the FIFO engine takes `sol_price_usd_at_time` as input and is fully
+unit-tested; Phase 4 must populate that field (pending the source decision above).
+
 ## 2026-05-23 — Helius ingestion choices (Phase 2)
 
 **Context:** parsing on-chain swaps from the Helius enhanced transactions API.

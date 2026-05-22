@@ -1,0 +1,108 @@
+import { describe, expect, it } from "vitest";
+import { aggregatePositions, tradeToAssetEvent } from "./aggregator";
+import { MINTS } from "@/lib/constants";
+import type { TradeRow } from "@/lib/db/schema";
+
+const BONK = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263";
+const WIF = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
+
+function makeTrade(overrides: Partial<TradeRow>): TradeRow {
+  return {
+    id: "id",
+    user_id: "user",
+    wallet_address: "wallet",
+    transaction_signature: "sig",
+    block_time: "2024-01-01T00:00:00.000Z",
+    dex: "jupiter",
+    token_in_mint: MINTS.SOL,
+    token_in_symbol: "SOL",
+    token_in_amount: "1000000000", // 1 SOL
+    token_in_decimals: 9,
+    token_out_mint: BONK,
+    token_out_symbol: null,
+    token_out_amount: "10000000", // 100 BONK (5 decimals)
+    token_out_decimals: 5,
+    sol_price_usd_at_time: "20",
+    raw_data: null,
+    note: null,
+    created_at: "2024-01-01T00:00:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("tradeToAssetEvent", () => {
+  it("values a SOL-paired buy", () => {
+    const ae = tradeToAssetEvent(makeTrade({}));
+    expect(ae?.mint).toBe(BONK);
+    expect(ae?.event.type).toBe("buy");
+    expect(ae?.event.amount).toBeCloseTo(100);
+    expect(ae?.event.costUsd).toBeCloseTo(20); // 1 SOL * $20
+    expect(ae?.event.costSol).toBeCloseTo(1);
+  });
+
+  it("values a stablecoin-paired buy (USDC ≈ $1)", () => {
+    const ae = tradeToAssetEvent(
+      makeTrade({
+        token_in_mint: MINTS.USDC,
+        token_in_symbol: "USDC",
+        token_in_amount: "10000000", // 10 USDC (6 decimals)
+        token_in_decimals: 6,
+        sol_price_usd_at_time: "20",
+      }),
+    );
+    expect(ae?.event.costUsd).toBeCloseTo(10);
+    expect(ae?.event.costSol).toBeCloseTo(0.5); // $10 / $20
+  });
+
+  it("returns null for a quote-to-quote conversion (SOL -> USDC)", () => {
+    const ae = tradeToAssetEvent(
+      makeTrade({
+        token_out_mint: MINTS.USDC,
+        token_out_symbol: "USDC",
+        token_out_amount: "20000000",
+        token_out_decimals: 6,
+      }),
+    );
+    expect(ae).toBeNull();
+  });
+});
+
+describe("aggregatePositions", () => {
+  it("computes realized PnL across a SOL-paired buy and sell", () => {
+    const trades: TradeRow[] = [
+      makeTrade({ block_time: "2024-01-01T00:00:00.000Z" }), // buy 100 BONK for 1 SOL @ $20
+      makeTrade({
+        // sell 100 BONK for 2 SOL @ $25
+        block_time: "2024-02-01T00:00:00.000Z",
+        token_in_mint: BONK,
+        token_in_symbol: null,
+        token_in_amount: "10000000",
+        token_in_decimals: 5,
+        token_out_mint: MINTS.SOL,
+        token_out_symbol: "SOL",
+        token_out_amount: "2000000000",
+        token_out_decimals: 9,
+        sol_price_usd_at_time: "25",
+      }),
+    ];
+
+    const positions = aggregatePositions(trades);
+    expect(positions).toHaveLength(1);
+    const p = positions[0];
+    expect(p.token_mint).toBe(BONK);
+    expect(p.realized_pnl_usd).toBeCloseTo(30); // $50 - $20
+    expect(p.realized_pnl_sol).toBeCloseTo(1); // 2 - 1
+    expect(p.current_holding).toBeCloseTo(0);
+    expect(p.total_bought_amount).toBeCloseTo(100);
+    expect(p.total_sold_amount).toBeCloseTo(100);
+  });
+
+  it("groups trades by token mint", () => {
+    const trades: TradeRow[] = [
+      makeTrade({ token_out_mint: BONK }),
+      makeTrade({ token_out_mint: WIF }),
+    ];
+    const positions = aggregatePositions(trades);
+    expect(positions.map((p) => p.token_mint).sort()).toEqual([BONK, WIF].sort());
+  });
+});
