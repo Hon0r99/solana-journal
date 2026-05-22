@@ -78,4 +78,16 @@ describe("calculateFifo", () => {
     expect(r.averageBuyPriceUsd).toBeCloseTo(17.5);
     expect(r.realizedPnlUsd).toBe(0);
   });
+
+  it("attributes realized PnL to each covered sell", () => {
+    const r = calculateFifo([
+      buy(100, 1000, 10, "2024-01-01"), // $10/unit
+      sell(40, 800, 8, "2024-02-01"), // $20/unit → (20-10)*40 = 400
+      sell(60, 1500, 15, "2024-03-01"), // $25/unit → (25-10)*60 = 900
+    ]);
+    expect(r.realizedSells).toHaveLength(2);
+    expect(r.realizedSells[0].pnlUsd).toBeCloseTo(400);
+    expect(r.realizedSells[0].timestamp).toBe("2024-02-01");
+    expect(r.realizedSells[1].pnlUsd).toBeCloseTo(900);
+  });
 });

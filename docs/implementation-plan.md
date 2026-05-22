@@ -102,12 +102,16 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 5 — Dashboard
 *Goal: show the numbers. First screen with real data.*
 
-- [ ] Server-load stats: total realized PnL (USD), win rate, total trades, best/worst trade.
-- [ ] `pnl-card`, `win-rate-card`, `recent-trades` — wire to real data.
-- [ ] `pnl-chart` — Recharts, PnL over time (last 90 days), client component.
-- [ ] Loading state during initial sync; empty state for new wallets.
-- [ ] Manual refresh button → `POST /api/sync` (respects the 1/hour limit).
-- **Verify:** dashboard renders real stats and chart; refresh re-syncs.
+- [x] Extended FIFO to emit per-sell realized PnL (`realizedSells`) + `aggregateRealizedSells`
+      — needed for win rate, best/worst, and the time series. Stats computed on read
+      (`dashboard/stats.ts`), no schema change.
+- [x] Stats: realized PnL (USD + SOL), win rate, total trades, best/worst trade.
+- [x] `StatCard` (replaces the pnl-card/win-rate-card placeholders), `recent-trades` wired
+      to real trades, `pnl-chart` (Recharts area chart, cumulative PnL last 90 days, client).
+- [x] States: syncing / empty / failed; `RefreshButton` → `POST /api/sync` (handles 429/409).
+- [x] `lib/format.ts` — display helpers (USD, signed USD/SOL, %, amount, address).
+- **Verify:** ✅ live — populated dashboard renders correct FIFO numbers from D1
+      (+$30.00 realized, 100% win rate), states render; tests 23/23, typecheck + build clean.
 - **Commit:** `feat: dashboard stats + chart`
 
 ## Phase 6 — Trades list, detail, notes

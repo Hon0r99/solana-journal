@@ -15,6 +15,17 @@ export interface PositionInput {
   average_buy_price_usd: number;
 }
 
+// Realized PnL for a single sell trade, with its token + timing.
+export interface RealizedSell {
+  signature: string | null;
+  mint: string;
+  symbol: string | null;
+  timestamp: string;
+  amount: number;
+  pnlUsd: number;
+  pnlSol: number;
+}
+
 export interface AssetEvent {
   mint: string;
   symbol: string | null;
@@ -44,7 +55,14 @@ export function tradeToAssetEvent(trade: TradeRow): AssetEvent | null {
     return {
       mint: trade.token_out_mint,
       symbol: trade.token_out_symbol,
-      event: { type: "buy", amount, costUsd: usd, costSol: sol, timestamp: trade.block_time },
+      event: {
+        type: "buy",
+        amount,
+        costUsd: usd,
+        costSol: sol,
+        timestamp: trade.block_time,
+        ref: trade.transaction_signature,
+      },
     };
   }
 
@@ -59,7 +77,14 @@ export function tradeToAssetEvent(trade: TradeRow): AssetEvent | null {
   return {
     mint: trade.token_in_mint,
     symbol: trade.token_in_symbol,
-    event: { type: "sell", amount, costUsd: usd, costSol: sol, timestamp: trade.block_time },
+    event: {
+      type: "sell",
+      amount,
+      costUsd: usd,
+      costSol: sol,
+      timestamp: trade.block_time,
+      ref: trade.transaction_signature,
+    },
   };
 }
 
@@ -80,10 +105,11 @@ function valueQuote(
   return { usd, sol };
 }
 
-// Group trades by asset mint, run FIFO per mint, and produce position rows.
-export function aggregatePositions(trades: TradeRow[]): PositionInput[] {
+// Group trades into FIFO events keyed by asset mint.
+function groupAssetEvents(
+  trades: TradeRow[],
+): Map<string, { symbol: string | null; events: FifoEvent[] }> {
   const byMint = new Map<string, { symbol: string | null; events: FifoEvent[] }>();
-
   for (const trade of trades) {
     const assetEvent = tradeToAssetEvent(trade);
     if (!assetEvent) continue;
@@ -92,9 +118,13 @@ export function aggregatePositions(trades: TradeRow[]): PositionInput[] {
     if (!entry.symbol && assetEvent.symbol) entry.symbol = assetEvent.symbol;
     byMint.set(assetEvent.mint, entry);
   }
+  return byMint;
+}
 
+// Group trades by asset mint, run FIFO per mint, and produce position rows.
+export function aggregatePositions(trades: TradeRow[]): PositionInput[] {
   const positions: PositionInput[] = [];
-  for (const [mint, { symbol, events }] of byMint) {
+  for (const [mint, { symbol, events }] of groupAssetEvents(trades)) {
     const result = calculateFifo(events);
     positions.push({
       token_mint: mint,
@@ -108,4 +138,24 @@ export function aggregatePositions(trades: TradeRow[]): PositionInput[] {
     });
   }
   return positions;
+}
+
+// Realized PnL per sell trade across all of a user's trades (for win rate, best/worst,
+// and the PnL-over-time chart).
+export function aggregateRealizedSells(trades: TradeRow[]): RealizedSell[] {
+  const out: RealizedSell[] = [];
+  for (const [mint, { symbol, events }] of groupAssetEvents(trades)) {
+    for (const sell of calculateFifo(events).realizedSells) {
+      out.push({
+        signature: sell.ref ?? null,
+        mint,
+        symbol,
+        timestamp: sell.timestamp,
+        amount: sell.amount,
+        pnlUsd: sell.pnlUsd,
+        pnlSol: sell.pnlSol,
+      });
+    }
+  }
+  return out;
 }

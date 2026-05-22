@@ -1,0 +1,36 @@
+// Display formatting helpers (presentation only — numeric core lives in lib/money.ts).
+
+const usd = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 2,
+});
+
+const amount = new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 });
+
+export function formatUsd(value: number): string {
+  return usd.format(value);
+}
+
+// Signed USD, e.g. "+$12.34" / "-$5.00" / "$0.00".
+export function formatSignedUsd(value: number): string {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${usd.format(Math.abs(value))}`;
+}
+
+export function formatSignedSol(value: number): string {
+  const sign = value > 0 ? "+" : value < 0 ? "-" : "";
+  return `${sign}${Math.abs(value).toFixed(3)} SOL`;
+}
+
+export function formatPct(ratio: number): string {
+  return `${Math.round(ratio * 100)}%`;
+}
+
+export function formatAmount(value: number): string {
+  return amount.format(value);
+}
+
+export function shortenAddress(address: string): string {
+  return address.length <= 10 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
+}

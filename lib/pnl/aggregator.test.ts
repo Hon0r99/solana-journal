@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { aggregatePositions, tradeToAssetEvent } from "./aggregator";
+import {
+  aggregatePositions,
+  aggregateRealizedSells,
+  tradeToAssetEvent,
+} from "./aggregator";
 import { MINTS } from "@/lib/constants";
 import type { TradeRow } from "@/lib/db/schema";
 
@@ -104,5 +108,36 @@ describe("aggregatePositions", () => {
     ];
     const positions = aggregatePositions(trades);
     expect(positions.map((p) => p.token_mint).sort()).toEqual([BONK, WIF].sort());
+  });
+});
+
+describe("aggregateRealizedSells", () => {
+  it("returns one realized entry per covered sell with its token + signature", () => {
+    const trades: TradeRow[] = [
+      makeTrade({ transaction_signature: "buy1" }), // buy 100 BONK for 1 SOL @ $20
+      makeTrade({
+        transaction_signature: "sell1",
+        block_time: "2024-02-01T00:00:00.000Z",
+        token_in_mint: BONK,
+        token_in_symbol: null,
+        token_in_amount: "10000000", // 100 BONK
+        token_in_decimals: 5,
+        token_out_mint: MINTS.SOL,
+        token_out_symbol: "SOL",
+        token_out_amount: "2000000000", // 2 SOL
+        token_out_decimals: 9,
+        sol_price_usd_at_time: "25",
+      }),
+    ];
+
+    const sells = aggregateRealizedSells(trades);
+    expect(sells).toHaveLength(1);
+    expect(sells[0].signature).toBe("sell1");
+    expect(sells[0].mint).toBe(BONK);
+    expect(sells[0].pnlUsd).toBeCloseTo(30); // $50 - $20
+  });
+
+  it("excludes pure buys (no realized sells)", () => {
+    expect(aggregateRealizedSells([makeTrade({})])).toHaveLength(0);
   });
 });
