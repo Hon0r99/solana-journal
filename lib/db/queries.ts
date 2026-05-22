@@ -373,6 +373,38 @@ export async function replaceUserPositions(
   await db.batch(statements);
 }
 
+// --- token metadata cache ---
+
+export async function getTokenMetadata(
+  mints: string[],
+): Promise<Map<string, { symbol: string | null }>> {
+  const map = new Map<string, { symbol: string | null }>();
+  if (mints.length === 0) return map;
+  const placeholders = mints.map(() => "?").join(",");
+  const { results } = await getDb()
+    .prepare(`SELECT mint, symbol FROM token_metadata WHERE mint IN (${placeholders})`)
+    .bind(...mints)
+    .all<{ mint: string; symbol: string | null }>();
+  for (const row of results) map.set(row.mint, { symbol: row.symbol });
+  return map;
+}
+
+export interface TokenMetadataRow {
+  mint: string;
+  symbol: string | null;
+  name: string | null;
+}
+
+export async function upsertTokenMetadata(rows: TokenMetadataRow[]): Promise<void> {
+  if (rows.length === 0) return;
+  const db = getDb();
+  const stmt = db.prepare(
+    `INSERT INTO token_metadata (mint, symbol, name) VALUES (?, ?, ?)
+     ON CONFLICT (mint) DO UPDATE SET symbol = excluded.symbol, name = excluded.name`,
+  );
+  await db.batch(rows.map((r) => stmt.bind(r.mint, r.symbol, r.name)));
+}
+
 // --- sol price daily cache ---
 
 export async function getSolPriceDaily(

@@ -33,6 +33,15 @@ those limits.
     change — store it on the `trades` row at parse time via
     `sol_price_usd_at_time`).
 
+## Jupiter Token Search (symbols)
+
+- **Used for:** resolving asset mint → symbol/name (the swap parser only knows
+  SOL/USDC/USDT). See `lib/jupiter/tokens.ts`.
+- **Endpoint:** `GET https://lite-api.jup.ag/tokens/v2/search?query=<mints>` — **keyless**;
+  accepts a comma-separated list of mints (batched, ~50 per call).
+- **Caching:** **permanent** per mint in D1 (`token_metadata`); resolved symbols are stored
+  on the trade rows at sync time. Resolution never blocks a sync (degrades to null).
+
 ## CoinGecko (historical SOL/USD)
 
 - **Used for:** SOL/USD price at a trade's block date — needed to value SOL-paired trades

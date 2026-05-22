@@ -1,6 +1,7 @@
 import { fetchRecentTransactions } from "@/lib/helius/client";
 import { parseSwap, type ParsedTrade } from "@/lib/helius/parser";
 import { getSolPriceUsdOnDate } from "@/lib/coingecko/prices";
+import { resolveTokenSymbols } from "@/lib/tokens";
 import { aggregatePositions } from "@/lib/pnl/aggregator";
 import {
   completeSyncJob,
@@ -37,6 +38,12 @@ export async function syncWallet(
       priceByDate.set(date, await getSolPriceUsdOnDate(date));
     }
 
+    // Resolve symbols for the asset legs (parser only knows SOL/USDC/USDT).
+    const assetMints = parsed.flatMap((p) => [p.token_in_mint, p.token_out_mint]);
+    const symbols = await resolveTokenSymbols(assetMints).catch(
+      () => new Map<string, string | null>(),
+    );
+
     const rows: Omit<TradeRow, "id" | "created_at">[] = parsed.map((p) => {
       const price = priceByDate.get(p.block_time.slice(0, 10)) ?? null;
       return {
@@ -44,6 +51,8 @@ export async function syncWallet(
         user_id: userId,
         note: null,
         sol_price_usd_at_time: price != null ? String(price) : null,
+        token_in_symbol: p.token_in_symbol ?? symbols.get(p.token_in_mint) ?? null,
+        token_out_symbol: p.token_out_symbol ?? symbols.get(p.token_out_mint) ?? null,
       };
     });
 
