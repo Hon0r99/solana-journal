@@ -1,7 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { newId } from "@/lib/ids";
 import type { PositionInput } from "@/lib/pnl/aggregator";
-import type { SyncJobRow, TradeRow, UserRow } from "./schema";
+import type { PositionRow, SyncJobRow, TradeRow, UserRow } from "./schema";
 
 // Access the D1 binding from within a request scope.
 // Always use parameterized queries: db.prepare(sql).bind(...args).
@@ -250,6 +250,14 @@ export async function insertTradesBatch(
 }
 
 // --- positions ---
+
+export async function getPositionsByUser(userId: string): Promise<PositionRow[]> {
+  const { results } = await getDb()
+    .prepare("SELECT * FROM positions WHERE user_id = ?")
+    .bind(userId)
+    .all<PositionRow>();
+  return results;
+}
 
 // Replace all of a user's positions with a freshly recomputed set (one batch).
 export async function replaceUserPositions(

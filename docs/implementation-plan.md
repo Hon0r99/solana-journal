@@ -134,8 +134,11 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 7 — Positions
 *Goal: current holdings. (Unrealized PnL is deferred to v1.1.)*
 
-- [ ] `/positions` — current holdings from the `positions` table.
-- **Verify:** holdings render with realized PnL per token.
+- [x] `/positions` — table from the `positions` table: token, holding, avg buy price,
+      realized P/L (sorted by realized P/L). `getPositionsByUser` query; `formatPrice` for
+      sub-dollar tokens. Empty state + a note that unrealized PnL is coming later.
+- **Verify:** ✅ live — holdings render with realized P/L per token (+$30 / −$20) and
+      sub-dollar avg price ($0.000021). Typecheck + build clean.
 - **Commit:** `feat: positions page`
 
 ## Phase 8 — Payments + trial gating

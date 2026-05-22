@@ -32,6 +32,16 @@ export function formatAmount(value: number): string {
   return amount.format(value);
 }
 
+// USD price with extra precision for sub-dollar tokens (e.g. "$0.000021").
+export function formatPrice(value: number): string {
+  const digits = value !== 0 && Math.abs(value) < 1 ? 6 : 2;
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: digits,
+  }).format(value);
+}
+
 export function shortenAddress(address: string): string {
   return address.length <= 10 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
