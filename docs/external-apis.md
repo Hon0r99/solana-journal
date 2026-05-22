@@ -39,6 +39,10 @@ those limits.
 - **Auth:** optional demo API key via the `x-cg-demo-api-key` header
   (`COINGECKO_API_KEY`). Works keyless at low volume; a key avoids rate limits.
 - **Rate limit (free/demo):** ~30 req/min, ~10k req/month.
+- **365-day limit:** the free/demo tier only returns history within the **past 365 days**
+  (older dates → error 10012 / HTTP 401). `getSolPriceUsdOnDate` swallows this and returns
+  null, so trades older than a year get a null SOL price (USD value falls back to 0;
+  SOL-denominated PnL stays exact) and the sync still completes.
 - **Caching:** **permanent** per date in D1 (`sol_price_daily`) — history never changes.
   One fetch per unique trade date, ever.
 

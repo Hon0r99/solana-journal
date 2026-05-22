@@ -21,6 +21,25 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Real-data verification findings (Helius + CoinGecko)
+
+**Context:** first end-to-end run against a real wallet with real API keys.
+**Findings & decisions:**
+- **CoinGecko free tier only serves the past 365 days** of history (error 10012). Older
+  dates previously threw and failed the whole sync. Fixed: `getSolPriceUsdOnDate` now
+  catches and returns null (graceful), so the sync completes and only the USD value of
+  too-old / rate-limited trades degrades to 0.
+- **Confirmed working on real data:** a real wallet synced 1000 txs (10 Helius pages,
+  cached), parsed 8 Raydium swaps into trades, enriched with real SOL prices, computed
+  positions, and rendered the dashboard (8 trades).
+- **Observed limitation (not a bug):** that wallet's 8 parsed swaps were all *sells*
+  (token→SOL) with no matching buys in the synced window, so realized PnL was $0
+  (uncovered-sell behavior). This reflects MVP scope: only the recent ~1000 txs, only
+  Jupiter/Raydium/Orca, only SOL/stablecoin-paired (no pump.fun/Meteora/token-to-token).
+  Meaningful PnL needs a wallet/period where buy+sell of the same token both fall in scope.
+  Candidates to improve coverage later: deeper history sync (v1.1), more DEXes,
+  token-to-token (v1.1).
+
 ## 2026-05-23 — Trades: server-component filtering + Server Action notes (Phase 6)
 
 **Context:** the plan listed a `GET /api/trades` route and a `PATCH /api/trades/[id]/note`
