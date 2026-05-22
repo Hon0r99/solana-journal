@@ -1,0 +1,175 @@
+# Implementation plan
+
+The step-by-step build order for the MVP. We work **one phase at a time, top to bottom**.
+Each step is sized to be implemented, verified, and committed on its own.
+
+**How we work each step**
+1. Implement the listed files.
+2. Verify (the "Verify" line — build, unit test, or manual check).
+3. Commit a logical chunk with a clear message.
+4. Tick the box, move to the next step.
+
+**Ordering logic:** auth gates the app → ingestion brings data in → FIFO turns data into PnL
+→ sync wires it together → the UI displays it → payments gate access → deploy.
+Phases 2 and 3 (parser, FIFO) are pure, unit-tested logic with no infra dependency, so they
+can be pulled earlier if we'd rather de-risk the core math first.
+
+Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
+
+---
+
+## Phase 0 — Shared foundation
+*Goal: the primitives every later phase needs.*
+
+- [ ] `lib/ids.ts` — id generation (`crypto.randomUUID()`, available on Workers).
+- [ ] `lib/crypto.ts` — token generation, SHA-256 hashing of tokens, HMAC signing for
+      magic links (Web Crypto `subtle`).
+- [ ] `lib/money.ts` — parse/format helpers for the TEXT-stored numerics (amounts, prices,
+      PnL). ⚠️ Decide the representation here (BigInt in base units vs. a small decimal
+      lib) — flag before adding any dependency.
+- [ ] `lib/constants.ts` — known mints (SOL, USDC, USDT), DEX program identifiers.
+- [ ] `lib/db/queries.ts` — establish the typed-wrapper pattern + first helpers
+      (`getUserByEmail`, `createUser`, `getUserById`).
+- **Verify:** `pnpm typecheck` clean.
+- **Commit:** `feat: shared lib foundation (ids, crypto, money, db queries)`
+
+## Phase 1 — Auth (magic link + sessions)
+*Goal: a working passwordless login loop. Nothing else is reachable without it.*
+
+- [ ] `/start` form — react-hook-form + zod (email + Solana address validation).
+- [ ] `lib/auth/magic-link.ts` — create (hashed token, 15-min expiry) + verify (mark used).
+- [ ] `lib/auth/session.ts` — create session (hashed token, httpOnly cookie, 30 days),
+      `getCurrentUser()`.
+- [ ] `POST /api/auth/magic-link` — zod-validate, upsert pending user with 7-day trial,
+      store magic link, email it via Resend.
+- [ ] Resend email template for the magic link.
+- [ ] `GET /auth/verify` — validate token → create session → redirect `/dashboard`.
+- [ ] `POST /api/auth/logout` — clear cookie + delete session row.
+- [ ] `app/(app)/layout.tsx` — enforce auth (redirect to `/start` when no valid session).
+- **Verify:** sign up → receive link → land authenticated on `/dashboard`; logout works.
+- **Commit:** a few chunks (`feat: onboarding form`, `feat: magic-link auth`, `feat: sessions`)
+
+## Phase 2 — Transaction ingestion (Helius)
+*Goal: pull a wallet's swaps and turn raw transactions into trade records.*
+
+- [ ] Migration `0002` — Helius response cache table (wallet + range key, payload, fetched_at).
+- [ ] `lib/helius/types.ts` — real enhanced-transactions response types.
+- [ ] `lib/helius/client.ts` — fetch `/v0/addresses/{address}/transactions`, paginate with
+      `before`, API key from env, **cache every response in D1 ≥24h**.
+- [ ] `lib/helius/parser.ts` — detect swaps (Jupiter/Raydium/Orca), map to trade rows;
+      MVP scope = SOL/stablecoin-paired only; ignore failed transactions.
+- [ ] `lib/helius/parser.test.ts` — unit tests over fixture responses (the required tests).
+- **Verify:** `pnpm test` green; a manual fetch for a real wallet yields parsed trades.
+- **Commit:** `feat: helius client + caching`, `feat: swap parser + tests`
+
+## Phase 3 — PnL engine (FIFO)
+*Goal: the most important business logic — turn trades into realized PnL + positions.*
+
+- [ ] `lib/jupiter/client.ts` + `lib/jupiter/prices.ts` — SOL/USD at trade time
+      (permanent cache) and current prices (1h cache).
+- [ ] `lib/pnl/fifo.ts` — FIFO over a token's chronologically sorted trades → realized PnL
+      (USD + SOL), remaining lots, current holding, weighted avg buy price.
+- [ ] `lib/pnl/aggregator.ts` — group trades by mint, run FIFO, produce `positions` rows.
+- [ ] `lib/pnl/fifo.test.ts` — the critical tests: multiple lots, partial fills across lots,
+      dust, sell-with-no-prior-buy, SOL- vs USDC-paired (the required tests).
+- **Verify:** `pnpm test` green against hand-computed scenarios.
+- **Commit:** `feat: jupiter prices`, `feat: FIFO PnL engine + tests`
+
+## Phase 4 — Sync orchestration
+*Goal: wire ingestion + PnL together behind one trigger.*
+
+- [ ] `POST /api/sync` — auth → rate limit (max 1/hour per user via `sync_jobs`) →
+      status `syncing` → fetch newer than `last_signature` → parse → insert trades
+      (dedupe on wallet+signature) → enrich with Jupiter price at trade time →
+      recalc positions → update `sync_jobs`.
+- [ ] Trigger initial sync on first login (after `/auth/verify`).
+- **Verify:** first sync populates `trades` + `positions` for a real wallet; a second sync
+      within the hour is rejected by the rate limit.
+- **Commit:** `feat: wallet sync orchestration`
+
+## Phase 5 — Dashboard
+*Goal: show the numbers. First screen with real data.*
+
+- [ ] Server-load stats: total realized PnL (USD), win rate, total trades, best/worst trade.
+- [ ] `pnl-card`, `win-rate-card`, `recent-trades` — wire to real data.
+- [ ] `pnl-chart` — Recharts, PnL over time (last 90 days), client component.
+- [ ] Loading state during initial sync; empty state for new wallets.
+- [ ] Manual refresh button → `POST /api/sync` (respects the 1/hour limit).
+- **Verify:** dashboard renders real stats and chart; refresh re-syncs.
+- **Commit:** `feat: dashboard stats + chart`
+
+## Phase 6 — Trades list, detail, notes
+*Goal: browse and annotate trades.*
+
+- [ ] `GET /api/trades` — list with filters (token symbol, date range, profit/loss).
+- [ ] `/trades` — table + filter controls.
+- [ ] `/trades/[id]` — detail view + editable note.
+- [ ] `PATCH /api/trades/[id]/note` — zod-validate, ownership check.
+- **Verify:** filters work; opening a trade and saving a note persists.
+- **Commit:** `feat: trades list + filters`, `feat: trade detail + notes`
+
+## Phase 7 — Positions
+*Goal: current holdings. (Unrealized PnL is deferred to v1.1.)*
+
+- [ ] `/positions` — current holdings from the `positions` table.
+- **Verify:** holdings render with realized PnL per token.
+- **Commit:** `feat: positions page`
+
+## Phase 8 — Payments + trial gating
+*Goal: turn the trial into revenue.*
+
+- [ ] Trial set at signup (7 days) — confirm wiring from Phase 1.
+- [ ] Paywall card on `/dashboard` when status is not `trial`/`active`; gate access.
+- [ ] Two Stripe Payment Links (monthly $5, lifetime $29) with `client_reference_id=user_id`
+      and prefilled `customer_email`.
+- [ ] `lib/stripe/webhook.ts` + `POST /api/stripe/webhook` — verify signature
+      (`constructEventAsync` on Workers), handle `checkout.session.completed`,
+      `customer.subscription.deleted`, `customer.subscription.updated`.
+- [ ] Payment confirmation email (Resend).
+- **Verify:** Stripe CLI test events flip `subscription_status`; paywall disappears.
+- **Commit:** `feat: paywall + trial gating`, `feat: stripe webhook`
+
+## Phase 9 — Settings
+*Goal: let users manage their account.*
+
+- [ ] `/settings` — show email + wallet; change wallet (triggers re-sync); cancel
+      subscription (Stripe customer portal or cancel link).
+- **Verify:** wallet change re-syncs; cancel updates status.
+- **Commit:** `feat: settings page`
+
+## Phase 10 — Polish
+*Goal: make it feel finished.*
+
+- [ ] Empty states, error handling, loading skeletons across pages.
+- [ ] Mobile-responsive pass (works on mobile; desktop-optimized).
+- [ ] Analytics: PostHog basic. ⚠️ Adds `posthog-js` — flag before installing.
+- [ ] Copy + a11y pass per branding (neutral, no hype).
+- **Verify:** clean UX on empty/error/loading; readable on mobile.
+- **Commit:** `chore: empty states + polish`, `feat: analytics`
+
+## Phase 11 — Deploy
+*Goal: ship to production on Cloudflare.*
+
+- [ ] `pnpm wrangler d1 create solana-trading-journal` → paste `database_id` into
+      `wrangler.toml`; run `pnpm db:migrate:remote`.
+- [ ] Set secrets: `wrangler secret put` for HELIUS_API_KEY, RESEND_API_KEY,
+      STRIPE_WEBHOOK_SECRET, MAGIC_LINK_SIGNING_SECRET.
+- [ ] Create the two Stripe Payment Links + the webhook endpoint in the Stripe dashboard.
+- [ ] Daily staggered cron sync (Workers cron trigger). ⚠️ Cron handler with OpenNext needs
+      a small bit of wiring — design when we get here.
+- [ ] `pnpm deploy` (opennextjs-cloudflare build + deploy).
+- [ ] Custom domain.
+- [ ] End-to-end smoke test on production.
+- **Verify:** full onboarding → sync → dashboard → payment flow works in production.
+- **Commit:** `chore: production deploy config`
+
+---
+
+## Dependencies we may add later (flag before installing)
+- A decimal library (Phase 0) — only if BigInt/manual handling proves clumsy.
+- `posthog-js` (Phase 10) — analytics.
+- `@solana/web3.js` — only if base58 address validation needs more than a length/charset check.
+
+## Out of scope for this plan (post-MVP)
+See `docs/roadmap.md`: token-to-token PnL, unrealized PnL, CSV export, multi-wallet,
+Phantom connect, multi-chain, tax reports, AI insights.

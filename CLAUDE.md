@@ -124,6 +124,7 @@ See `docs/roadmap.md` for the post-MVP roadmap.
 ## Docs index
 
 - `docs/architecture.md` — data model, file structure, core flows, PnL logic.
+- `docs/implementation-plan.md` — phased, step-by-step build order (what we work through).
 - `docs/roadmap.md` — MVP scope and post-MVP versions.
 - `docs/decisions.md` — running log of non-obvious architectural decisions.
 - `docs/external-apis.md` — Helius, Jupiter, Stripe, Resend integration details.
