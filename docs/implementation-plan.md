@@ -85,16 +85,19 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 4 — Sync orchestration
 *Goal: wire ingestion + PnL together behind one trigger.*
 
-- [ ] CoinGecko historical SOL/USD client + permanent per-date D1 cache (new migration).
-      ⚠️ flag the dep + demo API key at the start of this phase.
-- [ ] `POST /api/sync` — auth → rate limit (max 1/hour per user via `sync_jobs`) →
-      status `syncing` → fetch newer than `last_signature` → parse → insert trades
-      (dedupe on wallet+signature) → enrich each trade with CoinGecko SOL/USD at its
-      block date → recalc positions (aggregator) → update `sync_jobs`.
-- [ ] Trigger initial sync on first login (after `/auth/verify`).
-- **Verify:** first sync populates `trades` + `positions` for a real wallet; a second sync
-      within the hour is rejected by the rate limit.
-- **Commit:** `feat: wallet sync orchestration`
+- [x] CoinGecko historical SOL/USD client (`lib/coingecko`) + permanent per-date D1 cache
+      (migration `0003`, `sol_price_daily`). Optional `COINGECKO_API_KEY` (works keyless).
+- [x] `lib/sync/sync-wallet.ts` — `syncWallet`: fetch (cached) → parse → enrich with
+      CoinGecko SOL/USD per block date → batch insert (dedup on wallet+signature) →
+      recompute all positions → `sync_jobs` status transitions.
+- [x] `POST /api/sync` — auth, rate limit (1/hour via `sync_jobs.last_synced_at`),
+      concurrency guard (409 if already syncing), clean 500 on failure.
+- [x] Initial sync triggered in the background (`ctx.waitUntil`) on first login in
+      `/auth/verify` (also retries after a failed sync).
+- **Verify:** ✅ live: 401 without auth, login triggers a background sync that creates the
+      `sync_jobs` row (`syncing → failed` without a Helius key), concurrency guard returns
+      409. Typecheck/build/tests clean; migration applies. ⏳ happy path (parse→insert→
+      positions) needs real `HELIUS_API_KEY` (+ optional `COINGECKO_API_KEY`).
 
 ## Phase 5 — Dashboard
 *Goal: show the numbers. First screen with real data.*

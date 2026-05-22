@@ -13,3 +13,7 @@ STRIPE_WEBHOOK_SECRET=
 
 # Secret used to sign/verify magic-link tokens
 MAGIC_LINK_SIGNING_SECRET=
+
+# CoinGecko demo API key (optional) — historical SOL/USD prices.
+# Works without a key at low volume, but a key avoids rate limits.
+COINGECKO_API_KEY=

@@ -1,5 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import type { UserRow } from "./schema";
+import { newId } from "@/lib/ids";
+import type { PositionInput } from "@/lib/pnl/aggregator";
+import type { SyncJobRow, TradeRow, UserRow } from "./schema";
 
 // Access the D1 binding from within a request scope.
 // Always use parameterized queries: db.prepare(sql).bind(...args).
@@ -136,5 +138,152 @@ export async function upsertHeliusCache(input: UpsertHeliusCacheInput): Promise<
        DO UPDATE SET payload = excluded.payload, fetched_at = excluded.fetched_at`,
     )
     .bind(input.id, input.wallet, input.before, input.payload, fetchedAt)
+    .run();
+}
+
+// --- sync jobs ---
+
+export async function getSyncJob(wallet: string): Promise<SyncJobRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM sync_jobs WHERE wallet_address = ?")
+    .bind(wallet)
+    .first<SyncJobRow>();
+}
+
+export async function startSyncJob(wallet: string): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO sync_jobs (id, wallet_address, status) VALUES (?, ?, 'syncing')
+       ON CONFLICT (wallet_address) DO UPDATE SET status = 'syncing'`,
+    )
+    .bind(newId(), wallet)
+    .run();
+}
+
+export async function completeSyncJob(
+  wallet: string,
+  lastSignature: string | null,
+  lastSyncedAt: string,
+): Promise<void> {
+  await getDb()
+    .prepare(
+      `UPDATE sync_jobs SET status = 'completed', last_signature = ?, last_synced_at = ?
+       WHERE wallet_address = ?`,
+    )
+    .bind(lastSignature, lastSyncedAt, wallet)
+    .run();
+}
+
+export async function failSyncJob(wallet: string): Promise<void> {
+  await getDb()
+    .prepare("UPDATE sync_jobs SET status = 'failed' WHERE wallet_address = ?")
+    .bind(wallet)
+    .run();
+}
+
+// --- trades ---
+
+export async function getTradesByUser(userId: string): Promise<TradeRow[]> {
+  const { results } = await getDb()
+    .prepare("SELECT * FROM trades WHERE user_id = ? ORDER BY block_time ASC")
+    .bind(userId)
+    .all<TradeRow>();
+  return results;
+}
+
+// Insert trades, ignoring ones already stored (unique wallet + signature). Returns the
+// number of newly inserted rows.
+export async function insertTradesBatch(
+  rows: Omit<TradeRow, "id" | "created_at">[],
+): Promise<number> {
+  if (rows.length === 0) return 0;
+  const db = getDb();
+  const stmt = db.prepare(
+    `INSERT OR IGNORE INTO trades
+       (id, user_id, wallet_address, transaction_signature, block_time, dex,
+        token_in_mint, token_in_symbol, token_in_amount, token_in_decimals,
+        token_out_mint, token_out_symbol, token_out_amount, token_out_decimals,
+        sol_price_usd_at_time, raw_data, note)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  const batch = rows.map((r) =>
+    stmt.bind(
+      newId(),
+      r.user_id,
+      r.wallet_address,
+      r.transaction_signature,
+      r.block_time,
+      r.dex,
+      r.token_in_mint,
+      r.token_in_symbol,
+      r.token_in_amount,
+      r.token_in_decimals,
+      r.token_out_mint,
+      r.token_out_symbol,
+      r.token_out_amount,
+      r.token_out_decimals,
+      r.sol_price_usd_at_time,
+      r.raw_data,
+      r.note,
+    ),
+  );
+  const results = await db.batch(batch);
+  return results.reduce((sum, res) => sum + (res.meta?.changes ?? 0), 0);
+}
+
+// --- positions ---
+
+// Replace all of a user's positions with a freshly recomputed set (one batch).
+export async function replaceUserPositions(
+  userId: string,
+  positions: PositionInput[],
+): Promise<void> {
+  const db = getDb();
+  const statements: D1PreparedStatement[] = [
+    db.prepare("DELETE FROM positions WHERE user_id = ?").bind(userId),
+  ];
+  const insert = db.prepare(
+    `INSERT INTO positions
+       (id, user_id, token_mint, token_symbol, total_bought_amount, total_sold_amount,
+        current_holding, realized_pnl_usd, realized_pnl_sol, average_buy_price_usd)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  );
+  for (const p of positions) {
+    statements.push(
+      insert.bind(
+        newId(),
+        userId,
+        p.token_mint,
+        p.token_symbol,
+        String(p.total_bought_amount),
+        String(p.total_sold_amount),
+        String(p.current_holding),
+        String(p.realized_pnl_usd),
+        String(p.realized_pnl_sol),
+        String(p.average_buy_price_usd),
+      ),
+    );
+  }
+  await db.batch(statements);
+}
+
+// --- sol price daily cache ---
+
+export async function getSolPriceDaily(
+  date: string,
+): Promise<{ price_usd: string } | null> {
+  return getDb()
+    .prepare("SELECT price_usd FROM sol_price_daily WHERE date = ?")
+    .bind(date)
+    .first<{ price_usd: string }>();
+}
+
+export async function upsertSolPriceDaily(date: string, priceUsd: number): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO sol_price_daily (date, price_usd) VALUES (?, ?)
+       ON CONFLICT (date) DO UPDATE SET price_usd = excluded.price_usd`,
+    )
+    .bind(date, String(priceUsd))
     .run();
 }

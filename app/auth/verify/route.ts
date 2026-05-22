@@ -1,7 +1,9 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { verifyMagicLink } from "@/lib/auth/magic-link";
-import { getUserByEmail } from "@/lib/db/queries";
+import { getSyncJob, getUserByEmail } from "@/lib/db/queries";
 import { createSession } from "@/lib/auth/session";
+import { syncWallet } from "@/lib/sync/sync-wallet";
 
 // GET /auth/verify?token=... — validate the magic link, create a session, redirect.
 export async function GET(req: NextRequest): Promise<Response> {
@@ -21,6 +23,13 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 
   await createSession(user.id);
-  // TODO (Phase 4): trigger the initial wallet sync here.
+
+  // Kick off the initial sync in the background on first login (or after a failure).
+  const job = await getSyncJob(user.wallet_address);
+  if (!job || (job.status !== "completed" && job.status !== "syncing")) {
+    const { ctx } = getCloudflareContext();
+    ctx.waitUntil(syncWallet(user.id, user.wallet_address).catch(() => {}));
+  }
+
   return NextResponse.redirect(new URL("/dashboard", req.url));
 }

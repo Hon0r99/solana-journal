@@ -30,6 +30,18 @@ those limits.
     change — store it on the `trades` row at parse time via
     `sol_price_usd_at_time`).
 
+## CoinGecko (historical SOL/USD)
+
+- **Used for:** SOL/USD price at a trade's block date — needed to value SOL-paired trades
+  in USD (Jupiter has no historical endpoint). Chosen 2026-05-23 (see `docs/decisions.md`).
+- **Endpoint:** `GET /api/v3/coins/solana/history?date=DD-MM-YYYY&localization=false` →
+  `market_data.current_price.usd`.
+- **Auth:** optional demo API key via the `x-cg-demo-api-key` header
+  (`COINGECKO_API_KEY`). Works keyless at low volume; a key avoids rate limits.
+- **Rate limit (free/demo):** ~30 req/min, ~10k req/month.
+- **Caching:** **permanent** per date in D1 (`sol_price_daily`) — history never changes.
+  One fetch per unique trade date, ever.
+
 ## Stripe
 
 - **Used for:** payments.
@@ -58,5 +70,6 @@ those limits.
 | Cloudflare Workers | 100k requests/day | server-render, avoid chatty endpoints |
 | Cloudflare D1 | 5M reads/day, 100k writes/day | cache reads, batch writes |
 | Helius | 100k calls/month, 10 RPS | 24h D1 cache, never repeat wallet+timerange |
-| Jupiter Price | generous | 1h cache (current), permanent (historical) |
+| Jupiter Price | generous | 1h cache (current prices, v1.1) |
+| CoinGecko | ~30/min, ~10k/month | permanent per-date cache; one fetch per trade date |
 | Resend | 3000/month, 100/day | transactional only in MVP |
