@@ -21,6 +21,25 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Auth & foundation choices (Phase 0/1)
+
+**Context:** building passwordless auth and the shared lib foundation.
+**Decisions:**
+- **Token security:** generate a high-entropy random token, store only its
+  HMAC-SHA256 hash (keyed by `MAGIC_LINK_SIGNING_SECRET`) in D1; the raw token lives in
+  the email link / session cookie. Same pattern for magic links and sessions. A DB read
+  alone can't produce a usable token.
+- **UI primitives hand-rolled:** `components/ui/{button,input,label}` are written with
+  `cva` + `cn`, not pulled via the shadcn CLI, to avoid adding Radix dependencies for the
+  MVP. Same shadcn-style pattern; swap to full shadcn components later if we need Radix.
+- **`(app)` segment is `force-dynamic`:** authenticated pages call `getCloudflareContext()`
+  (sync) + `cookies()`, which can't run during static prerender. These pages are per-user
+  anyway, so forcing dynamic is correct and fixes the build.
+- **`money.ts` deferred** to Phase 2/3 (no consumer yet).
+**Consequences:** all token hashing depends on `MAGIC_LINK_SIGNING_SECRET` being set
+(local: `.dev.vars`). If we later adopt the shadcn CLI, reconcile the hand-rolled
+components.
+
 ## 2026-05-23 — Cloudflare adapter: OpenNext (Workers), not next-on-pages
 
 **Context:** the spec listed both `@opennextjs/cloudflare` (OpenNext) and

@@ -1,9 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth/session";
+import { LogoutButton } from "@/components/shared/logout-button";
 
-// TODO: enforce auth here — redirect to /start when there's no valid session
-// (see lib/auth/session.ts getCurrentUser).
-export default function AppLayout({ children }: { children: ReactNode }) {
+// Authenticated, per-user pages — never statically prerendered.
+export const dynamic = "force-dynamic";
+
+export default async function AppLayout({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/start");
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-border">
@@ -24,6 +31,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <Link href="/settings" className="hover:text-foreground">
               Settings
             </Link>
+            <LogoutButton />
           </nav>
         </div>
       </header>

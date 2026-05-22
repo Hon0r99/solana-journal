@@ -21,32 +21,34 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 ## Phase 0 — Shared foundation
 *Goal: the primitives every later phase needs.*
 
-- [ ] `lib/ids.ts` — id generation (`crypto.randomUUID()`, available on Workers).
-- [ ] `lib/crypto.ts` — token generation, SHA-256 hashing of tokens, HMAC signing for
-      magic links (Web Crypto `subtle`).
-- [ ] `lib/money.ts` — parse/format helpers for the TEXT-stored numerics (amounts, prices,
-      PnL). ⚠️ Decide the representation here (BigInt in base units vs. a small decimal
-      lib) — flag before adding any dependency.
-- [ ] `lib/constants.ts` — known mints (SOL, USDC, USDT), DEX program identifiers.
-- [ ] `lib/db/queries.ts` — establish the typed-wrapper pattern + first helpers
-      (`getUserByEmail`, `createUser`, `getUserById`).
-- **Verify:** `pnpm typecheck` clean.
+- [x] `lib/ids.ts` — id generation (`crypto.randomUUID()`, available on Workers).
+- [x] `lib/crypto.ts` — token generation + keyed (HMAC-SHA256) token hashing (Web Crypto).
+- [ ] `lib/money.ts` — **deferred to Phase 2/3.** Nothing consumes it yet; the
+      BigInt-vs-decimal call is better made against the real parser/FIFO code.
+- [x] `lib/constants.ts` — known mints (SOL, USDC, USDT) + DEX program IDs (verify the
+      latter against Helius responses in Phase 2).
+- [x] `lib/db/queries.ts` — typed-wrapper pattern + user/magic-link/session helpers.
+- [x] *(added)* `lib/validation.ts` (zod), `lib/email.ts` (Resend), `components/ui`
+      (button/input/label, hand-rolled, no Radix).
+- **Verify:** ✅ `pnpm typecheck` + `pnpm build` clean.
 - **Commit:** `feat: shared lib foundation (ids, crypto, money, db queries)`
 
 ## Phase 1 — Auth (magic link + sessions)
 *Goal: a working passwordless login loop. Nothing else is reachable without it.*
 
-- [ ] `/start` form — react-hook-form + zod (email + Solana address validation).
-- [ ] `lib/auth/magic-link.ts` — create (hashed token, 15-min expiry) + verify (mark used).
-- [ ] `lib/auth/session.ts` — create session (hashed token, httpOnly cookie, 30 days),
+- [x] `/start` form — react-hook-form + zod (email + Solana address validation).
+- [x] `lib/auth/magic-link.ts` — create (hashed token, 15-min expiry) + verify (mark used).
+- [x] `lib/auth/session.ts` — create session (hashed token, httpOnly cookie, 30 days),
       `getCurrentUser()`.
-- [ ] `POST /api/auth/magic-link` — zod-validate, upsert pending user with 7-day trial,
-      store magic link, email it via Resend.
-- [ ] Resend email template for the magic link.
-- [ ] `GET /auth/verify` — validate token → create session → redirect `/dashboard`.
-- [ ] `POST /api/auth/logout` — clear cookie + delete session row.
-- [ ] `app/(app)/layout.tsx` — enforce auth (redirect to `/start` when no valid session).
-- **Verify:** sign up → receive link → land authenticated on `/dashboard`; logout works.
+- [x] `POST /api/auth/magic-link` — zod-validate, upsert pending user with 7-day trial,
+      store magic link, email it via Resend (dev fallback logs the link when no key).
+- [x] Resend email template for the magic link.
+- [x] `GET /auth/verify` — validate token → create session → redirect `/dashboard`.
+- [x] `POST /api/auth/logout` — clear cookie + delete session row.
+- [x] `app/(app)/layout.tsx` — enforce auth (`force-dynamic`; redirect to `/start`).
+- **Verify:** ✅ live loop tested via curl against local D1 — signup writes user,
+      verify sets the cookie + redirects, gate blocks `/dashboard` without it, token is
+      single-use, logout revokes server-side.
 - **Commit:** a few chunks (`feat: onboarding form`, `feat: magic-link auth`, `feat: sessions`)
 
 ## Phase 2 — Transaction ingestion (Helius)
