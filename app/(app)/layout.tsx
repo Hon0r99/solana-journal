@@ -12,6 +12,9 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/start");
+  // New users finish the 3-screen onboarding before reaching the app (the /onboarding
+  // route lives outside this group, so this redirect can't loop).
+  if (!user.onboarding_completed_at) redirect("/onboarding");
   const gated = !hasActiveAccess(user);
 
   return (
