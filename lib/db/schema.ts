@@ -2,7 +2,8 @@
 // Numeric token amounts/prices are stored as TEXT in SQLite to preserve precision;
 // parse to a decimal/bigint type at the edge where you do math.
 
-export type SubscriptionStatus = "trial" | "active" | "cancelled" | "expired";
+// "beta": full access during the closed beta — no trial countdown, no Stripe billing.
+export type SubscriptionStatus = "trial" | "active" | "cancelled" | "expired" | "beta";
 export type SubscriptionType = "monthly" | "lifetime";
 export type TradingStyle =
   | "memecoin_sniper"

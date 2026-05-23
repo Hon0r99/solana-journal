@@ -42,8 +42,11 @@ export interface CreateUserInput {
 export async function createUser(input: CreateUserInput): Promise<void> {
   await getDb()
     .prepare(
+      // Beta: new users get 'beta' status (full access, no trial countdown / no Stripe).
+      // Switch back to 'trial' when leaving beta. trial_ends_at is still set but unused
+      // for beta users (see hasActiveAccess).
       `INSERT INTO users (id, email, wallet_address, subscription_status, trial_ends_at)
-       VALUES (?, ?, ?, 'trial', ?)`,
+       VALUES (?, ?, ?, 'beta', ?)`,
     )
     .bind(input.id, input.email, input.walletAddress, input.trialEndsAt)
     .run();

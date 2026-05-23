@@ -107,7 +107,12 @@ export default async function DashboardPage() {
       {/* Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-h1">This week</h1>
+          <div className="flex items-center gap-2">
+            <h1 className="text-h1">This week</h1>
+            {user.subscription_status === "beta" ? (
+              <Badge variant="warning">Beta access</Badge>
+            ) : null}
+          </div>
           <p className="mt-1 text-caption text-muted-foreground">{weekRangeLabel()}</p>
         </div>
         {syncJob ? (

@@ -11,14 +11,30 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
+# Plain (non-secret) vars — available via getCloudflareContext().env.
+[vars]
+# Beta auth flow. "manual" returns the magic link in the API response (no email needed);
+# "email" sends it via Resend. Flip to "email" once a verified sending domain is ready.
+AUTH_MODE = "manual"
+
 # Cloudflare D1 (SQLite). Create the DB with:
 #   pnpm wrangler d1 create solana-trading-journal
 # then paste the returned database_id below.
 [[d1_databases]]
 binding = "DB"
 database_name = "solana-trading-journal"
-database_id = "REPLACE_WITH_DB_ID"
+database_id = "9e8d3082-1fa0-437f-9bc9-dee2d5d7b0e4"
 migrations_dir = "migrations"
+
+# Cloudflare R2 — trade screenshots only (optional, deferred feature). DISABLED for now:
+# R2 isn't enabled on the account yet, and the screenshot upload UI isn't wired (only the
+# trade_notes.screenshot_url column exists). Re-enable by un-commenting this block AFTER
+# enabling R2 in the dashboard and creating the bucket:
+#   pnpm wrangler r2 bucket create solana-trading-journal-screenshots
+# then run `pnpm cf-typegen` to regenerate the SCREENSHOTS binding type.
+# [[r2_buckets]]
+# binding = "SCREENSHOTS"
+# bucket_name = "solana-trading-journal-screenshots"
 
 # Secrets are NOT stored here. Set them locally in `.dev.vars`, and in
 # production with `pnpm wrangler secret put <NAME>`:

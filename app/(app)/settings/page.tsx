@@ -106,6 +106,14 @@ function SubscriptionDetail({
     );
   }
 
+  if (user.subscription_status === "beta") {
+    return (
+      <p className="text-body">
+        Beta access · all features unlocked while we&apos;re in beta. No billing yet.
+      </p>
+    );
+  }
+
   if (user.subscription_status === "trial") {
     return (
       <p className="text-body">

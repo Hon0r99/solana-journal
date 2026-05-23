@@ -3,7 +3,8 @@
 // in wrangler.toml, so `pnpm cf-typegen` won't include them — declare them here.
 interface CloudflareEnv {
   HELIUS_API_KEY: string;
-  RESEND_API_KEY: string;
+  RESEND_API_KEY?: string; // Required only when AUTH_MODE === "email" (magic-link via Resend)
+  AUTH_MODE?: "manual" | "email"; // beta auth flow; "manual" returns the link in the API response
   STRIPE_WEBHOOK_SECRET: string;
   STRIPE_SECRET_KEY?: string; // Stripe API key (SDK init; webhook verify doesn't use it)
   STRIPE_PAYMENT_LINK_MONTHLY?: string; // Payment Link URL ($10/month subscription)
