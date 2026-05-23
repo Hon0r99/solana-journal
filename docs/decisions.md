@@ -21,6 +21,49 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Visual redesign: design system + premium direction
+
+**Context:** the journal is functionally complete but the UI reads like an unstyled admin
+panel — below the bar for a premium ($10/mo) product. Captured a full design system
+(`docs/design-system.md`), per-screen specs (`docs/redesign-spec.md`), and a phased rollout
+(`docs/redesign-migration-plan.md`). Implementation is **not** started — plan is under review.
+**Decisions:**
+- **Inter (+ JetBrains Mono for data) via `next/font/google`.** A neutral, highly legible
+  workhorse that signals seriousness without personality noise; mono is reserved for
+  addresses/hashes/timestamps where alignment matters. *Rejected:* system font stack (reads
+  generic/admin-panel), a display/branded typeface (fights the "calm, restrained" goal).
+- **Restrained palette: zinc neutrals + minimal semantic accents only.** PnL is the only
+  place color carries meaning (`--positive` green, `--negative` red), amber for "needs
+  reflection", indigo for links/focus. The **primary button stays zinc-900, not indigo** —
+  restraint over a colored CTA. No gradients, near-flat shadows, no saturated decoration.
+  *Why:* the product is the emotional antidote to trading; dopamine-bait coloring undermines
+  it. *Rejected:* a branded accent everywhere, colored backgrounds for PnL.
+- **Map semantic colors onto CSS tokens, not raw classes.** The source doc used
+  `emerald-600`/`rose-600` literals; we route PnL/semantic colors through
+  `--positive`/`--negative` (already in `globals.css`) and **add** `--warning`/`--accent`.
+  One place to tune, and existing usages keep working. Consistent with Tailwind v4 CSS-first
+  (no JS config).
+- **Journal-first visual treatment.** The trade/note page is the central artifact and gets
+  notebook-grade reading comfort (wider whitespace, narrative summary card instead of a
+  key-value table, larger body type, autosize textareas, example-rich placeholders that
+  double as education). Dense data treatment is reserved for the dashboard/timeline.
+- **Explicit anti-references.** We are *not* Axiom/Photon/GMGN terminals (loud), generic
+  crypto dashboards (neon/gradients), fitness apps (badges/streaks), or Notion (no domain
+  personality). Direct references: Linear, Plaid, Mercury, Day One, Stripe Docs. Recorded so
+  future UI calls have a fixed compass.
+**Dependencies (flagged → approved 2026-05-23):** **Radix** (Select/Dropdown/Popover/Tooltip)
+and **`react-textarea-autosize`** are approved, to be installed at Phase 1 start. Adding Radix
+consciously reverses the earlier "UI primitives hand-rolled to avoid Radix" decision — we
+accept Radix for accessible overlays/menus rather than reimplementing them. The fallbacks
+(styled native `<select>`, CSS details menu, `useAutosize`/`field-sizing`) are no longer
+needed but recorded in case of a future trim. Any *further* UI deps (e.g. a Phase 8 toast
+lib) still need their own sign-off.
+**Consequences:** several existing components (`stat-card`, `trade-row`, `day-group`,
+`note-form`, `field-input`, `tag-input`) are refactors, not new builds. New `components/ui`
+primitives (Card, Badge, Textarea, FormField, Select) get added. `migration-plan.md` (the
+tracker→journal data migration) is left intact; the visual rollout lives in its own
+`redesign-migration-plan.md`. The 12 invariants are mirrored into `CLAUDE.md`.
+
 ## 2026-05-23 — Journal migration: implementation choices
 
 **Context:** building the journal pivot on the existing tracker codebase (see

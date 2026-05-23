@@ -186,11 +186,44 @@ how the existing tracker codebase evolves into this.
 - Colors: neutrals (zinc/slate) + green-500-ish positive / red-500-ish negative PnL. Add
   one warm accent (amber-500-ish) for "needs reflection" prompts. Default shadcn theme base.
 
+The full visual language (tokens, components, per-screen specs, phased rollout) lives in
+`docs/design-system.md`, `docs/redesign-spec.md`, and `docs/redesign-migration-plan.md`.
+Before writing any redesign UI code, read `/mnt/skills/public/frontend-design/SKILL.md`.
+
+## Design system invariants
+
+Non-negotiable rules for any UI work (full rationale + component specs in
+`docs/design-system.md`):
+
+1. **Inter only** (JetBrains Mono for monospace) — never system fonts.
+2. **No plain text where a button belongs** — every non-navigation action is a `Button`.
+3. **Primary and secondary actions must differ in visual weight** — clear hierarchy.
+4. **`tabular-nums` on all financial numbers** — columns must align.
+5. **Never render "—" for a missing value** — use empty states or context ("Position
+   opened", "Not yet").
+6. **Every clickable card has a hover state** (`hover:bg-zinc-50` / `hover:border-zinc-300`).
+7. **Color is never the only signal** — Buy/Sell = icon + color; PnL = sign + color.
+8. **Never overflow long numbers** — K/M/B suffixes + tooltip for the exact value.
+9. **Mobile must work**, especially the trade reflection page.
+10. **Loading states required** — skeletons matching the layout, no blank screens.
+11. **All forms autosave** with visible "Saved" feedback — never lose input.
+12. **No empty cards** — hide the section or show a proper empty state.
+
+Stack notes: Tailwind v4 is CSS-first (tokens live in `app/globals.css` `@theme`, no JS
+config); PnL/semantic colors go through `--positive`/`--negative`/`--warning`/`--accent`
+tokens, not raw color classes. **Radix** (Select/Dropdown/Popover/Tooltip) and
+**react-textarea-autosize** are **approved** (2026-05-23) for the redesign — installed at
+Phase 1 start; this reverses the earlier "hand-rolled primitives, no Radix" stance. Any
+*further* UI deps still need flagging.
+
 ## Docs index
 
 - `docs/architecture.md` — data model, file structure, core flows, PnL logic.
 - `docs/implementation-plan.md` — original phased build order for the tracker MVP (done).
-- `docs/migration-plan.md` — steps to evolve the tracker codebase into the journal.
+- `docs/migration-plan.md` — steps that evolved the tracker codebase into the journal (done).
 - `docs/roadmap.md` — tiered scope (Tier 1 MVP++ → Tier 4 someday/maybe).
 - `docs/decisions.md` — running log of non-obvious architectural decisions.
 - `docs/external-apis.md` — Helius, Jupiter, Stripe, Resend, R2 integration details.
+- `docs/design-system.md` — visual language: tokens, components, the 12 invariants.
+- `docs/redesign-spec.md` — per-screen redesign specs + migration-plan outline.
+- `docs/redesign-migration-plan.md` — phased rollout of the visual redesign (per-file plan).
