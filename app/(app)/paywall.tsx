@@ -10,22 +10,22 @@ function buildLink(base: string | undefined, user: UserRow): string | null {
 }
 
 const plans = [
-  { key: "monthly" as const, name: "Monthly", price: "$5", cadence: "/month" },
-  { key: "lifetime" as const, name: "Lifetime", price: "$29", cadence: "one-time" },
+  { key: "monthly" as const, name: "Monthly", price: "$10", cadence: "/month" },
+  { key: "yearly" as const, name: "Yearly", price: "$99", cadence: "/year" },
 ];
 
 export function Paywall({ user }: { user: UserRow }) {
   const { env } = getCloudflareContext();
   const links = {
     monthly: buildLink(env.STRIPE_PAYMENT_LINK_MONTHLY, user),
-    lifetime: buildLink(env.STRIPE_PAYMENT_LINK_LIFETIME, user),
+    yearly: buildLink(env.STRIPE_PAYMENT_LINK_YEARLY, user),
   };
 
   return (
     <div className="mx-auto max-w-2xl py-12 text-center">
       <h1 className="text-2xl font-semibold tracking-tight">Your trial has ended</h1>
       <p className="mt-3 text-sm text-muted-foreground">
-        Subscribe to keep tracking your Solana PnL. Cancel anytime.
+        Subscribe to keep your trading journal. Cancel anytime.
       </p>
 
       <div className="mt-10 grid gap-6 text-left sm:grid-cols-2">

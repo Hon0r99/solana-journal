@@ -3,15 +3,15 @@ import Link from "next/link";
 const plans = [
   {
     name: "Monthly",
-    price: "$5",
+    price: "$10",
     cadence: "/month",
     blurb: "Full access, billed monthly. Cancel anytime.",
   },
   {
-    name: "Lifetime",
-    price: "$29",
-    cadence: "one-time",
-    blurb: "Pay once, keep it forever.",
+    name: "Yearly",
+    price: "$99",
+    cadence: "/year",
+    blurb: "Two months free vs monthly. Cancel anytime.",
   },
 ];
 

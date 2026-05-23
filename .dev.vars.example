@@ -15,7 +15,10 @@ STRIPE_WEBHOOK_SECRET=
 STRIPE_SECRET_KEY=
 
 # Stripe Payment Link URLs (created manually in the Stripe dashboard)
+# Monthly ($10) and yearly ($99) are both recurring subscriptions. Lifetime ($149) is
+# optional and one-time (mode=payment) — leave unset until offered.
 STRIPE_PAYMENT_LINK_MONTHLY=
+STRIPE_PAYMENT_LINK_YEARLY=
 STRIPE_PAYMENT_LINK_LIFETIME=
 
 # Secret used to sign/verify magic-link tokens

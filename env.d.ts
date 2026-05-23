@@ -6,8 +6,9 @@ interface CloudflareEnv {
   RESEND_API_KEY: string;
   STRIPE_WEBHOOK_SECRET: string;
   STRIPE_SECRET_KEY?: string; // Stripe API key (SDK init; webhook verify doesn't use it)
-  STRIPE_PAYMENT_LINK_MONTHLY?: string; // Payment Link URL ($5/month)
-  STRIPE_PAYMENT_LINK_LIFETIME?: string; // Payment Link URL ($29 lifetime)
+  STRIPE_PAYMENT_LINK_MONTHLY?: string; // Payment Link URL ($10/month subscription)
+  STRIPE_PAYMENT_LINK_YEARLY?: string; // Payment Link URL ($99/year subscription)
+  STRIPE_PAYMENT_LINK_LIFETIME?: string; // Payment Link URL (optional $149 lifetime)
   MAGIC_LINK_SIGNING_SECRET: string;
   NEXT_PUBLIC_APP_URL: string;
   COINGECKO_API_KEY?: string; // optional demo key for CoinGecko historical prices

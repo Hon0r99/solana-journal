@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import Stripe from "stripe";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
@@ -7,10 +8,33 @@ import { getCurrentUser } from "@/lib/auth/session";
 import {
   clearUserTradesAndPositions,
   deleteSyncJob,
+  setUserTradingStyle,
   updateUserWallet,
 } from "@/lib/db/queries";
 import { syncWallet } from "@/lib/sync/sync-wallet";
 import { solanaAddressSchema } from "@/lib/validation";
+import type { TradingStyle } from "@/lib/db/schema";
+
+const styleSchema = z.enum([
+  "memecoin_sniper",
+  "swing_trader",
+  "dca_accumulator",
+  "news_trader",
+  "mixed",
+]);
+
+// Change the user's preferred trading style (used to default the note template).
+export async function updateTradingStyle(
+  style: string,
+): Promise<{ ok: boolean; error?: string }> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, error: "Unauthorized" };
+  const parsed = styleSchema.safeParse(style);
+  if (!parsed.success) return { ok: false, error: "Invalid trading style" };
+  await setUserTradingStyle(user.id, parsed.data as TradingStyle);
+  revalidatePath("/settings");
+  return { ok: true };
+}
 
 // Update the tracked wallet, wipe stale synced data, and kick off a fresh sync.
 export async function updateWallet(
