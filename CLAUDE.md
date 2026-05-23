@@ -210,8 +210,8 @@ Non-negotiable rules for any UI work (full rationale + component specs in
 12. **No empty cards** — hide the section or show a proper empty state.
 
 Stack notes: Tailwind v4 is CSS-first (tokens live in `app/globals.css` `@theme`, no JS
-config); PnL/semantic colors go through `--positive`/`--negative`/`--warning`/`--accent`
-tokens, not raw color classes. **Radix** (Select/Dropdown/Popover/Tooltip) and
+config); PnL/semantic colors go through `--positive`/`--negative`/`--warning`/`--brand`
+tokens (indigo is `--brand`, since shadcn already owns `--accent`), not raw color classes. **Radix** (Select/Dropdown/Popover/Tooltip) and
 **react-textarea-autosize** are **approved** (2026-05-23) for the redesign — installed at
 Phase 1 start; this reverses the earlier "hand-rolled primitives, no Radix" stance. Any
 *further* UI deps still need flagging.

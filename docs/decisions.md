@@ -40,9 +40,11 @@ panel — below the bar for a premium ($10/mo) product. Captured a full design s
   it. *Rejected:* a branded accent everywhere, colored backgrounds for PnL.
 - **Map semantic colors onto CSS tokens, not raw classes.** The source doc used
   `emerald-600`/`rose-600` literals; we route PnL/semantic colors through
-  `--positive`/`--negative` (already in `globals.css`) and **add** `--warning`/`--accent`.
-  One place to tune, and existing usages keep working. Consistent with Tailwind v4 CSS-first
-  (no JS config).
+  `--positive`/`--negative` (already in `globals.css`) and **add** `--warning` (amber) +
+  `--brand` (indigo). Indigo is `--brand`, **not** `--accent` — shadcn already uses `--accent`
+  for the zinc hover background (outline/ghost buttons), so reusing it would break hovers. One
+  place to tune, and existing usages keep working. Consistent with Tailwind v4 CSS-first (no
+  JS config).
 - **Journal-first visual treatment.** The trade/note page is the central artifact and gets
   notebook-grade reading comfort (wider whitespace, narrative summary card instead of a
   key-value table, larger body type, autosize textareas, example-rich placeholders that

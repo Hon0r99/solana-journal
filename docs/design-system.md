@@ -59,10 +59,12 @@ assumed a generic shadcn/Tailwind setup, these are the local realities:
   green) and `--negative` (oklch red), plus the shadcn zinc base (`--background`,
   `--foreground`, `--border`, `--primary`, …). The redesign **maps onto these tokens** rather
   than scattering raw `emerald-600`/`rose-600` classes everywhere: keep `--positive` /
-  `--negative` for PnL, and **add** `--warning` (amber) and `--accent` (indigo). This keeps
-  existing usages working and gives one place to tune the palette. Raw Tailwind color
-  utilities are fine for one-off neutrals (zinc scale) but PnL/semantic colors go through
-  tokens.
+  `--negative` for PnL (utilities `text-positive` / `text-negative`), and **add** `--warning`
+  (amber) and `--brand` (indigo). **Note:** indigo is `--brand`, **not** `--accent` — shadcn
+  already owns `--accent` (the zinc-100 hover background used by `outline`/`ghost` buttons),
+  so reusing it would break hovers. This keeps existing usages working and gives one place to
+  tune the palette. Raw Tailwind utilities are fine for one-off neutrals (zinc) and the amber
+  shades (`amber-50/200/700`), but PnL/brand colors go through tokens.
 - **UI primitives are hand-rolled to avoid Radix.** Only `button`, `input`, `label` exist in
   `components/ui/`, written with `cva` + `cn` (decision: "UI primitives hand-rolled" to keep
   the MVP off Radix). This system needs **Card, Badge, Textarea, Select, FormField** too.
@@ -141,9 +143,10 @@ Foundation is the **neutral zinc scale** with **minimal semantic accents**.
 - **Negative (loss)** → `--negative` (≈ `rose-600`). Same rule.
 - **Warning (needs reflection)** → `--warning` (≈ `amber-700` text, `amber-50` bg,
   `amber-200` border). The only semantic color allowed as a subtle background.
-- **Accent (CTAs that are links, focus rings)** → `--accent` (≈ `indigo-600`). Note: the
-  **primary filled button is zinc-900, not indigo** (see Button) — indigo is for links and
-  focus, restraint over a colored primary.
+- **Brand (links, focus rings)** → `--brand` (≈ `indigo-600`; utility `text-brand` /
+  `ring-brand`). Note: the **primary filled button is zinc-900, not indigo** (see Button) —
+  indigo is for links and focus, restraint over a colored primary. (Named `--brand` because
+  shadcn's `--accent` is the zinc hover background.)
 
 **Forbidden:**
 
@@ -175,7 +178,7 @@ Tailwind defaults, used consistently:
 - Cards: `rounded-lg` (8px). Inputs/buttons/badges: `rounded-md` (6px). Hero/modal-like:
   `rounded-xl` (12px). Status badges & tag chips: `rounded-full`.
 - Default border: `border border-zinc-200`.
-- Focus ring: `ring-2 ring-indigo-500 ring-offset-2 ring-offset-zinc-50` (via `--accent`).
+- Focus ring: `ring-2 ring-brand/50 ring-offset-1 ring-offset-background` (via `--brand`).
 
 ### Elevation
 
@@ -218,7 +221,7 @@ Dashboard primary metrics. Structure: small caption label (zinc-500) → large v
 ```tsx
 <div className="rounded-lg border border-zinc-200 bg-white p-6">
   <div className="text-caption text-zinc-500">Realized P/L this week</div>
-  <div className="mt-2 text-display tabular-nums text-[--negative]">-$1,946.60</div>
+  <div className="mt-2 text-display tabular-nums text-negative">-$1,946.60</div>
   <div className="mt-2 text-body-sm text-zinc-500">
     <span className="text-zinc-700">-$1,501.91</span> vs last week
   </div>
@@ -298,7 +301,7 @@ full row clickable → trade detail
     <h2 className="text-h3 text-zinc-900">Fri, May 22, 2026</h2>
     <div className="flex items-center gap-4 text-caption text-zinc-500">
       <span>1/6 journaled</span>
-      <span className="tabular-nums text-[--negative] font-medium">-$2,214.30</span>
+      <span className="tabular-nums text-negative font-medium">-$2,214.30</span>
     </div>
   </div>
 </div>
@@ -331,7 +334,7 @@ Use "Today" / "Yesterday" instead of dates for recent days. Insert a thin reduce
   <label className="text-body-sm font-medium text-zinc-900">{label}</label>
   {hint && <p className="text-caption text-zinc-500">{hint}</p>}
   {input}
-  {error && <p className="text-caption text-[--negative]">{error}</p>}
+  {error && <p className="text-caption text-negative">{error}</p>}
 </div>
 ```
 

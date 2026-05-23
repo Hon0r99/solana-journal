@@ -29,10 +29,15 @@ from `docs/migration-plan.md`, which records the (completed) tracker→journal d
 
 ---
 
-## Phase 1 — Design foundation
+## Phase 1 — Design foundation ✅ DONE (2026-05-23)
 
 **Goal:** tokens, fonts, and base primitives exist so every later phase composes from them.
 **Dependencies:** none. **Complexity:** medium.
+
+> **Shipped** in `feat(design): Phase 1 — design foundation`. All acceptance criteria met:
+> Inter/JetBrains wired, zinc-50 page bg, `--warning`/`--brand` tokens + type scale in
+> `globals.css`, new Card/Badge/Textarea/FormField/Select primitives, Button/Input updated.
+> Verified by typecheck, 41/41 tests, production build, and a visual pass of all primitives.
 
 **Files to create/modify:**
 
@@ -43,14 +48,15 @@ from `docs/migration-plan.md`, which records the (completed) tracker→journal d
   - Add `--font-sans` / `--font-mono` to the `@theme` mapping so `font-sans`/`font-mono`
     resolve to the next/font variables.
   - Add semantic tokens: keep `--positive`/`--negative`; **add** `--warning` (amber) and
-    `--accent` (indigo), with `@theme` color entries so `text-[--warning]` etc. work. Decide
-    once whether PnL utilities go through tokens or `emerald/rose` classes — **prefer
-    tokens** (Stack fit).
+    `--brand` (indigo — named `--brand`, not `--accent`, which shadcn already uses for hover
+    backgrounds), exposed via `@theme inline` as `--color-warning`/`--color-brand` so
+    `text-warning`/`text-brand` work. PnL/brand colors go through tokens, not raw
+    `emerald/rose/indigo` classes (Stack fit).
   - Add the **type scale** as `@theme --text-*` font sizes (`display`, `h1`, `h2`, `h3`,
     `body`, `body-sm`, `caption`, `micro`) with the line-height/weight/tracking from the
     table. Verify `text-display` … `text-micro` render.
   - Confirm `tabular-nums` is available (Tailwind utility — no setup) and the focus-ring
-    tokens map to `--accent`.
+    maps to `--brand`.
 - `components/ui/card.tsx` — **new.** Hand-rolled Card + (optional) CardHeader/CardContent
   per spec (`rounded-lg border border-zinc-200 bg-white p-6`, accent-border variant).
 - `components/ui/badge.tsx` — **new.** `cva` variants: neutral / positive / negative /
