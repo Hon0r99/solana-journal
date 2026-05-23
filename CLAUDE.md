@@ -4,17 +4,29 @@ Condensed working context for this project. Loaded every session. Full details l
 
 ## What this is
 
-A web SaaS that lets Solana traders track realized PnL, win rate, and trade history by
-connecting their wallet address. It parses on-chain swap transactions (via Helius),
-calculates PnL using FIFO accounting, and shows everything in a clean dashboard. Users can
-add notes to individual trades.
+A web SaaS **reflection-first trading journal** for Solana traders. It auto-imports
+on-chain swap transactions (via Helius), calculates realized PnL with FIFO accounting, and
+turns **every trade into a note**. The core mental model: each trade is something to
+reflect on — a pre-trade thesis and a post-trade lesson, captured through templates per
+trading style, navigable by tags that surface behavioral patterns. The product helps
+traders get *better*, not just count PnL.
 
-- **Target user:** retail Solana trader with no easy way to see real PnL across swaps
-  without spreadsheets or expensive tools (CoinTracker).
-- **Pricing:** $5/month or $29 lifetime — intentionally cheap to maximize conversion.
-- **Nature:** indie product, MVP scope, fast iteration, no team. Goal: $500/month MRR
-  within 6 months at near-zero operating cost.
-- **Tagline:** "See your real Solana PnL. Stop guessing."
+This is a **pivot** from a plain PnL tracker — a saturated space (Axiom, Photon, GMGN,
+CoinStats, Zerion, the defunct Step Finance) — into a journal that fills a gap no one in
+Solana addresses. Inspired by Edgewonk / Tradesnote / JournalPlus in traditional markets,
+but native to on-chain data.
+
+- **Target user:** Solana trader who wants to improve, not just see numbers — willing to
+  pay a premium for a tool that drives reflection.
+- **Pricing:** $10/month or $99/year (lifetime $149 optional later) — premium positioning
+  justifies the price; the journal is the value, not the tracker.
+- **Nature:** indie product, MVP++ scope, fast iteration, no team. Goal: $500/month MRR
+  (50 paying users) within 3 months; $1.5–2k MRR within 6 months; near-zero operating cost.
+- **Tagline:** "Every trade, a note. Every note, a lesson."
+- **Positioning:** "The reflection-first trading journal for Solana."
+- **North-star metric (track from day 1):** journaling rate — % of trades with notes. If
+  users don't journal, the product isn't working (they're just using it as a tracker).
+  Target: 30%+ of trades journaled within 30 days of signup for active users.
 
 ## Tech stack
 
@@ -24,8 +36,10 @@ add notes to individual trades.
   `getCloudflareContext()`. (Chosen over `@cloudflare/next-on-pages` — see
   `docs/decisions.md`.)
 - **Database:** Cloudflare D1 (SQLite)
+- **File storage:** Cloudflare R2 — trade screenshots only. New binding; the screenshot
+  feature is optional/low-priority, so the R2 bucket can come later (flag before wiring).
 - **Auth:** custom magic link (email + signed token), **no passwords ever**
-- **Payments:** Stripe Payment Links (monthly $5, lifetime $29) + webhook
+- **Payments:** Stripe Payment Links (monthly $10, yearly $99) + webhook
 - **Email:** Resend (magic links + payment confirmations)
 - **External APIs:** Helius (tx parsing, free tier), Jupiter Price API (token prices, free)
 - **UI:** shadcn/ui + Tailwind CSS
@@ -40,13 +54,22 @@ Every service is chosen to run on a free tier. The only fixed cost is the domain
 
 - **Free tier first.** Respect: Cloudflare Workers 100k req/day, D1 5M reads/100k writes
   per day, Helius 100k calls/month, Resend 3000 emails/month.
+- **History scope: 30 days, expandable to 6 months.** Initial sync pulls the last 30 days.
+  Users can extend in 30-day steps from `/journal` up to a **6-month hard cap** — never
+  beyond. (Replaces the old "last 1000 transactions" rule. A journal is forward-looking;
+  unbounded history is not the product.)
 - **Cache aggressively.** All Helius calls cached in D1 ≥24h. Never call Helius for the
   same wallet+timerange twice.
-- **No premature optimization.** MVP. No complex state management, no microservices,
+- **Passive sync, no manual refresh button.** First-login sync + a daily background cron
+  per user. Surface a "last synced" indicator instead of a refresh button. (The rate-limited
+  `POST /api/sync` endpoint stays as the internal trigger.)
+- **No premature optimization.** MVP++. No complex state management, no microservices,
   no over-abstraction.
 - **No password auth, ever.** Magic link only.
-- **Mobile-friendly, not mobile-first.** Most users on desktop; mobile should work.
-- **No real-time updates.** Manual refresh only. No websockets, no SSE.
+- **Mobile-friendly, with one exception.** Most users on desktop, so mostly desktop-first —
+  **but the trade/note page must work well on mobile** (journaling on the go is a primary
+  use case): large touch targets, autosave so progress is never lost.
+- **No real-time updates.** No websockets, no SSE.
 
 ## Conventions
 
@@ -68,14 +91,32 @@ Every service is chosen to run on a free tier. The only fixed cost is the domain
 
 ### Folder organization
 - Page-specific components live next to the page (`app/(app)/dashboard/components/...`).
-- Reusable components in `/components`.
+- Reusable components in `/components` — journal UI in `/components/journal/`, template UI
+  in `/components/templates/`.
 - Pure logic (PnL calc, parsers) in `/lib`.
 - Each API client (Helius, Jupiter, Stripe) in its own subfolder in `/lib`.
+
+### Journal features (notes, templates, tags)
+- **A trade has at most one note** — `trade_notes.trade_id` is unique; `trades.note_id`
+  and `trades.has_note` are denormalized pointers for fast filtering.
+- **Notes are always editable.** No "submit final" state. The trade/note page autosaves
+  ~2s after the last change; an explicit Save button exists for clarity.
+- **Templates define the note form** via a `fields` JSON array (field id/label/type/section/
+  options). Field types: `text`, `text_short`, `number`, `select`, `multiselect`, `boolean`,
+  `date`. Sections: `pre` (before the trade) / `post` (after).
+- **Answers are stored as JSON** keyed by field id, split into `pre_trade_data` /
+  `post_trade_data`. Don't add a column per field.
+- **System templates are immutable.** The 4 pre-built templates have `user_id = NULL`,
+  `is_system = TRUE`, and cannot be edited or deleted. Editing one creates a user-owned copy.
+- **Data integrity:** deleting a user-created template sets `trade_notes.template_id = NULL`
+  (never deletes notes). Deleting a tag removes `trade_note_tags` rows only. System
+  templates can't be deleted.
 
 ### Testing
 - Unit tests **only** for: PnL calculation (FIFO) and transaction parsing
   (Helius response → trade record).
-- No tests for UI components, glue code, or trivial CRUD.
+- No tests for UI components, glue code, or trivial CRUD — this includes note/template/tag
+  CRUD and the template form rendering.
 - Use vitest.
 
 ## Rules
@@ -83,12 +124,23 @@ Every service is chosen to run on a free tier. The only fixed cost is the domain
 ### Don't do without asking
 - Don't add new dependencies without flagging first.
 - Don't introduce new patterns/conventions without flagging.
-- Don't add features outside MVP scope, even if "it would be easy".
+- Don't add features outside MVP++ scope, even if "it would be easy".
 - Don't optimize prematurely.
 - Don't refactor working code unless explicitly asked.
 - Don't add abstractions until there's a second use case.
 - Don't add error tracking, monitoring, or observability tools in MVP (PostHog basic is
   enough).
+
+### Explicitly deferred — do NOT build in this version
+These were considered and consciously pushed to later tiers (see `docs/roadmap.md`):
+- Daily / weekly reflections and weekly reviews (Tier 2).
+- Email reminders / nudges (Tier 2).
+- AI features — weekly recap, "you sell winners too early" insights (Tier 2).
+- Full-text search across notes (Tier 2) — *but* set up the FTS5 schema now (unused).
+- Setup checklists (Tier 2).
+- Multi-wallet, multi-chain, social/community, watchlist (Tier 4).
+- Token-to-token swap PnL beyond MVP scope (SOL/stablecoin-paired only).
+- Real-time notifications.
 
 ### Always do
 - Commit logical chunks with clear messages.
@@ -96,35 +148,49 @@ Every service is chosen to run on a free tier. The only fixed cost is the domain
 - Update `docs/external-apis.md` when adding or changing API integrations.
 - Keep this `CLAUDE.md` updated as conventions evolve.
 
-## Current MVP scope (v1.0)
+## Current scope (MVP++ / journal v1 — Tier 1)
 
-**Must have:** landing page with pricing · email + wallet onboarding · magic link auth ·
-initial sync of up to 1000 recent txs · dashboard (total realized PnL USD, win rate, total
-trades, best/worst trade, PnL-over-time chart for last 90 days) · trades list with filters
-(token, date range, profit/loss) · trade detail with editable note · manual refresh
-(rate-limited 1/hour) · Stripe payments (monthly + lifetime) · 7-day trial · settings page ·
-basic error handling and empty states · mobile-responsive.
+**Must have:** landing page with new positioning + pricing ($10/mo, $99/yr) · email +
+wallet onboarding · magic link auth · **3-screen onboarding flow** (what-this-is → trading
+style → journal your first trade) · initial sync of last 30 days, expandable to 6 months ·
+**this-week dashboard** (week PnL vs last week, # trades, journaling rate, "trades needing
+reflection" prompts, quick template launchers, recent journaled trades) · **`/journal`
+timeline** grouped by day with filters (tag, template, journaled, PnL direction) · **trade/
+note page** — the central artifact: structured pre/post note from a template, tags,
+optional screenshot + external link, autosave · **templates** (4 pre-built + custom builder)
+· **tags** (`/tags`, `/tags/[tag]` with comparison stats; system-suggested tags seeded per
+user) · positions page (kept, deprioritized) · passive sync + last-synced indicator ·
+Stripe payments (monthly + yearly) · 7-day trial · settings (incl. trading style + JSON
+export of notes) · error handling + empty states · mobile (note page especially).
 
-**NOT in MVP:** multi-wallet · multi-chain · CEX integration · tax reports / CSV export ·
-AI insights · price alerts · social features · notifications · mobile app · token-to-token
-swap PnL (SOL/stablecoin-paired only) · unrealized PnL on positions (v1.1) · cost basis
-adjustments / manual entry · Phantom connect (address input only).
+**NOT in this version:** daily/weekly reflections · weekly reviews · email reminders · AI
+recap / insights · note search (FTS5 schema only) · setup checklists · multi-wallet ·
+multi-chain · CEX integration · tax reports / CSV export · price alerts · social/community ·
+notifications · mobile app · token-to-token swap PnL (SOL/stablecoin-paired only) ·
+unrealized PnL on positions · cost basis adjustments / manual entry · Phantom connect
+(address input only) · "all-time" stats as primary metrics · best/worst trade cards.
 
-See `docs/roadmap.md` for the post-MVP roadmap.
+See `docs/roadmap.md` for the tiered post-launch roadmap and `docs/migration-plan.md` for
+how the existing tracker codebase evolves into this.
 
 ## Branding & design
 
-- Tone: straightforward, no crypto-bro slang, no hype. Treat the user as an intelligent
-  adult who wants honest data.
-- Design feel: clean, data-dense, slightly serious. Inspired by Linear, Plaid, Mercury —
-  NOT typical crypto sites (no gradient mess, neon, animated coins).
-- Colors: mostly neutral (zinc/slate), green-500-ish for positive PnL, red-500-ish for
-  negative. Default shadcn theme as starting point.
+- Positioning: "The reflection-first trading journal for Solana." Tagline: "Every trade, a
+  note. Every note, a lesson."
+- Tone: thoughtful, serious — treat the user as someone who wants to improve, not just
+  count money. No crypto-bro slang, no hype.
+- Design feel: still clean and data-dense (Linear / Plaid / Mercury), NOT typical crypto
+  sites (no gradient mess, neon, animated coins) — but with more whitespace and reading
+  comfort on the note pages. Notes should feel like writing in a quality notebook, not
+  filling a form.
+- Colors: neutrals (zinc/slate) + green-500-ish positive / red-500-ish negative PnL. Add
+  one warm accent (amber-500-ish) for "needs reflection" prompts. Default shadcn theme base.
 
 ## Docs index
 
 - `docs/architecture.md` — data model, file structure, core flows, PnL logic.
-- `docs/implementation-plan.md` — phased, step-by-step build order (what we work through).
-- `docs/roadmap.md` — MVP scope and post-MVP versions.
+- `docs/implementation-plan.md` — original phased build order for the tracker MVP (done).
+- `docs/migration-plan.md` — steps to evolve the tracker codebase into the journal.
+- `docs/roadmap.md` — tiered scope (Tier 1 MVP++ → Tier 4 someday/maybe).
 - `docs/decisions.md` — running log of non-obvious architectural decisions.
-- `docs/external-apis.md` — Helius, Jupiter, Stripe, Resend integration details.
+- `docs/external-apis.md` — Helius, Jupiter, Stripe, Resend, R2 integration details.

@@ -21,6 +21,49 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Pivot: PnL tracker → reflection-first journal
+
+**Context:** the tracker MVP works, but "another Solana PnL tracker" sits in a saturated
+space (Axiom, Photon, GMGN, CoinStats, Zerion, the defunct Step Finance) with no defensible
+wedge. There is, however, no reflection-first *journal* native to Solana — the Edgewonk /
+Tradesnote / JournalPlus category from traditional markets has no on-chain equivalent.
+**Decision:** reposition the product around the mental model **"every trade is a note."** The
+trade/note page becomes the central artifact; the tracker becomes the data layer underneath
+it. Concretely:
+- **Pivot from tracker to journal.** Keep the foundation (Helius sync, FIFO PnL, auth,
+  payments). Add structured notes, per-style templates, and tags. Dashboard shifts from
+  all-time stats to *this week + journaling status*; the flat trades table becomes a
+  day-grouped timeline.
+  *Why:* differentiation and a real reason to pay — reflection drives improvement, which a
+  PnL number alone doesn't. The north-star metric becomes journaling rate, not PnL accuracy.
+- **History limit: 30 days, expandable to a 6-month cap** (was "last 1000 transactions").
+  *Why:* a journal is forward-looking; unbounded history isn't the value, and a bounded
+  window keeps Helius usage low and the timeline focused. The 6-month wall is a product
+  stance, not just a cost guard.
+- **Post-trade-only journaling in this version.** Notes are filled after the fact (the trade
+  already happened on-chain); no pre-trade thesis on positions the user hasn't entered yet.
+  *Why:* pre-trade journaling needs a watchlist/intent layer we don't have — deferred to
+  Tier 4. The pre/post *sections* on a note are both filled retrospectively for now.
+- **Premium pricing: $10/mo, $99/yr** (was $5/mo, $29 lifetime). *Why:* a journal that
+  improves trading is worth more than a stat viewer; cheap pricing signals "commodity
+  tracker." Fewer, higher-intent users beats a race to the bottom. Lifetime $149 optional
+  later.
+- **Pre-built + custom templates** (4 system templates with `user_id = NULL`, plus a
+  user-facing builder), with answers stored as `fields`/`*_data` JSON rather than a column
+  per field. *Why:* trading styles differ enough that one form fits no one, but a fully
+  freeform editor on day one is over-build. Four opinionated starters cover the common styles
+  and double as onboarding scaffolding; JSON storage keeps the schema stable as templates
+  evolve. Editing a system template forks a user-owned copy so the shared ones stay immutable.
+**Why (overall):** turn a me-too tracker into a category-defining tool with a clear willing-
+to-pay audience, at the same near-zero operating cost.
+**Consequences:** new tables (`templates`, `trade_notes`, `tags`, `trade_note_tags`) and new
+columns on `users`/`trades`; route renames (`/trades` → `/journal`, `/trades/[id]` →
+`/trade/[id]`); the manual refresh button is dropped for passive sync; new infra to flag —
+an **R2 bucket** for screenshots and a **daily cron** for incremental sync. The legacy
+free-text `trades.note` column is kept for backward compatibility (optionally backfilled into
+`trade_notes`). Full evolution steps in `docs/migration-plan.md`; tiered scope in
+`docs/roadmap.md`.
+
 ## 2026-05-23 — Parser: balance-change fallback for all DEXes (pump.fun, Meteora)
 
 **Context:** Helius only fills `events.swap` for a few DEXes (Jupiter/Raydium/Orca). Real

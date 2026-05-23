@@ -1,5 +1,10 @@
 # Implementation plan
 
+> **Historical (tracker MVP).** This is the original phased build order for the PnL tracker,
+> which shipped (Phases 0–10 done; Phase 11 deploy pending). The product has since pivoted to
+> a reflection-first journal — for the current work, see **`docs/migration-plan.md`**. Kept
+> here for reference on how the foundation was built.
+
 The step-by-step build order for the MVP. We work **one phase at a time, top to bottom**.
 Each step is sized to be implemented, verified, and committed on its own.
 

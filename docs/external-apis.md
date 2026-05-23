@@ -13,7 +13,13 @@ those limits.
 - **Endpoint:** `/v0/addresses/{address}/transactions` (enhanced transactions API).
 - **Auth:** API key in env variable.
 - **Rate limit (free tier):** 10 RPS, 100k requests/month.
-- **Pagination:** yes — use the `before` parameter to paginate older transactions.
+- **History scope (journal pivot):** initial sync fetches the **last 30 days** only;
+  `/journal` can extend in 30-day steps to a **6-month hard cap** — never beyond. This is
+  much lower volume than the old "last 1000 transactions" rule, leaving plenty of free-tier
+  headroom even with a daily incremental cron per user.
+- **Pagination / bounding:** use `before` (older cursor) and `until` to bound a fetch to a
+  date window rather than walking a fixed count. Incremental syncs fetch only what's newer
+  than the last synced point.
 - **Caching:** every successful response cached in D1 for **24h minimum**. Never call
   Helius for the same wallet+timerange combination twice.
 - **Parsing note:** Helius only populates `events.swap` for some DEXes (Jupiter/Raydium/
@@ -62,8 +68,9 @@ those limits.
 
 - **Used for:** payments.
 - **Setup:** two Payment Links created manually in the Stripe dashboard
-  (monthly $5, lifetime $29). Each link includes `client_reference_id=user_id` and a
-  prefilled `customer_email`.
+  (**monthly $10, yearly $99**; lifetime $149 optional later). Each link includes
+  `client_reference_id=user_id` and a prefilled `customer_email`. Both monthly and yearly
+  are subscriptions (`mode=subscription`); map the price/interval to `subscription_type`.
 - **Webhook endpoint:** `/api/stripe/webhook`.
 - **Webhook events to handle:**
   - `checkout.session.completed`
@@ -75,9 +82,11 @@ those limits.
 - **Env vars:** `STRIPE_WEBHOOK_SECRET`, `STRIPE_SECRET_KEY`, and the link URLs
   `STRIPE_PAYMENT_LINK_MONTHLY` / `STRIPE_PAYMENT_LINK_LIFETIME`. The app appends
   `client_reference_id` (user id) and `prefilled_email` to each link at render time.
-- **Mapping:** `checkout.session.completed` carries `client_reference_id` (→ user) and
-  `mode` (`subscription` = monthly, `payment` = lifetime); later subscription events are
-  matched to the user via the stored `stripe_customer_id`.
+- **Mapping:** `checkout.session.completed` carries `client_reference_id` (→ user). Monthly
+  and yearly are both `mode=subscription`; distinguish them by the subscription's price /
+  billing interval (→ `subscription_type`). If a lifetime ($149) link is added later it is
+  `mode=payment`. Later subscription events are matched to the user via the stored
+  `stripe_customer_id`.
 
 ## Resend
 
@@ -86,13 +95,27 @@ those limits.
 - **Auth:** API key in env variable.
 - **Rate limit (free tier):** 3000 emails/month, 100/day.
 
+## Cloudflare R2 (trade screenshots) — new, optional
+
+- **Used for:** storing optional screenshots attached to a trade note (`trade_notes
+  .screenshot_url`). This is the only feature that needs object storage.
+- **Status:** **new binding, not yet wired.** Flag before adding the bucket + binding to
+  `wrangler.toml`. The screenshot upload is low-priority within Tier 1, so R2 can come last.
+- **Access:** R2 binding via `getCloudflareContext()` (same pattern as the `DB` binding).
+- **Free tier:** 10 GB storage, generous Class A/B operations; well within budget for
+  occasional screenshots. Egress is free.
+- **Notes:** generate a key per upload (e.g. `notes/{user_id}/{note_id}/{uuid}`), validate
+  content type + size server-side, store the resulting URL on the note. Serve via a Worker
+  route or a public/custom-domain bucket (decide at wiring time).
+
 ## Free-tier budget summary
 
 | Service | Limit | Mitigation |
 | --- | --- | --- |
 | Cloudflare Workers | 100k requests/day | server-render, avoid chatty endpoints |
 | Cloudflare D1 | 5M reads/day, 100k writes/day | cache reads, batch writes |
-| Helius | 100k calls/month, 10 RPS | 24h D1 cache, never repeat wallet+timerange |
-| Jupiter Price | generous | 1h cache (current prices, v1.1) |
+| Cloudflare R2 | 10 GB, free egress | small per-note screenshots only; optional feature |
+| Helius | 100k calls/month, 10 RPS | 30-day initial / 6-month cap, 24h D1 cache, never repeat wallet+timerange |
+| Jupiter Price | generous | 1h cache (current prices, when used) |
 | CoinGecko | ~30/min, ~10k/month | permanent per-date cache; one fetch per trade date |
 | Resend | 3000/month, 100/day | transactional only in MVP |
