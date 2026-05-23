@@ -21,6 +21,41 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Journal migration: implementation choices
+
+**Context:** building the journal pivot on the existing tracker codebase (see
+`docs/migration-plan.md`). A few non-obvious calls made while implementing.
+**Decisions:**
+- **Migrations ordered by FK dependency, not the plan's listing order.** New tables
+  (`templates` 0006, `trade_notes` 0007, `tags`/join 0008) come *before* the `users`/`trades`
+  column adds (0009) that reference them, so `ADD COLUMN ... REFERENCES` resolves. Seed
+  (0010) and FTS5 (0011, unused) follow. `sync_jobs.window_days` is 0012.
+- **System templates seeded in SQL (0010) with stable `sys_*` ids; field defs live in the
+  DB.** `lib/notes/system-templates.ts` keeps only the id↔style mapping, not a second copy
+  of the fields — avoids drift. The note form renders from whatever `fields` JSON a template
+  row carries.
+- **Note answers stored as JSON (`pre_trade_data`/`post_trade_data`), keyed by field id.**
+  No column-per-field, so templates evolve without migrations. Answers are coerced to the
+  field's type and empties dropped on save (`lib/notes/serialize.ts`).
+- **History window persisted on `sync_jobs.window_days`, grown-only.** `completeSyncJob` uses
+  `MAX(window_days, ?)` so a routine 30-day recent sync never shrinks a window the user
+  expanded via "Load more". `fetchTransactionsSince` paginates back to a date cutoff with a
+  page cap.
+- **Journal shows $/SOL realized P/L, no %.** `aggregateRealizedSells` exposes P/L but not
+  cost basis, so a percent would be fabricated. Omitted rather than guessed.
+- **Yearly billing stored as a recurring subscription, not a new `subscription_type`.**
+  `subscription_type` stays `monthly`|`lifetime` (monthly = "recurring"); the renewal date
+  reflects the real interval. Avoids a `users`-table CHECK rebuild and a Stripe
+  interval lookup in the webhook. Settings shows a generic "Active subscription".
+- **Daily sync via a bearer-protected endpoint (`/api/cron/sync`), not an OpenNext
+  `scheduled` handler.** A Cloudflare Cron Trigger / external scheduler hits the URL daily.
+  Simpler and testable without custom worker-entry wiring; revisit if we want native cron.
+- **R2 screenshots deferred.** The `trade_notes.screenshot_url` column exists but no upload
+  UI/bucket yet — it needs a bucket binding the user provisions. Lowest-priority Tier 1 item.
+**Consequences:** the only new pure logic with a test is the revenge detector; everything
+else is CRUD/glue (per CLAUDE.md, untested). Tests stay 41/41. FTS5 table is empty until
+Tier 2 wires search.
+
 ## 2026-05-23 — Pivot: PnL tracker → reflection-first journal
 
 **Context:** the tracker MVP works, but "another Solana PnL tracker" sits in a saturated

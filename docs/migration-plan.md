@@ -1,5 +1,12 @@
 # Migration plan — tracker → journal
 
+> **Status (2026-05-23): IMPLEMENTED.** All sections below shipped across migrations
+> 0006–0012 and the journal pages/components, verified by typecheck + build + tests (41) and
+> a live smoke test against local D1. **Deferred:** R2 screenshot upload (column exists, no
+> bucket/UI yet) and FTS5-backed note search (schema seeded, unused — Tier 2). The daily
+> sync landed as a bearer-protected `/api/cron/sync` endpoint rather than an OpenNext
+> `scheduled` handler. See `docs/decisions.md` for the implementation choices.
+
 How to evolve the existing tracker codebase into the reflection-first journal (Tier 1 in
 `docs/roadmap.md`). This is the **what and in what order**; it does not contain code.
 
