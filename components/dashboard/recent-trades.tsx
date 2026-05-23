@@ -7,7 +7,7 @@ export function RecentTrades({ trades }: { trades: TradeRow[] }) {
     <div className="rounded-lg border border-border bg-card text-card-foreground">
       <div className="flex items-center justify-between border-b border-border px-5 py-3">
         <p className="text-sm font-medium">Recent trades</p>
-        <Link href="/trades" className="text-sm text-muted-foreground hover:text-foreground">
+        <Link href="/journal" className="text-sm text-muted-foreground hover:text-foreground">
           View all →
         </Link>
       </div>

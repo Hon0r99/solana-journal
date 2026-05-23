@@ -1,8 +1,9 @@
-import { fetchRecentTransactions } from "@/lib/helius/client";
+import { fetchTransactionsSince } from "@/lib/helius/client";
 import { parseSwap, type ParsedTrade } from "@/lib/helius/parser";
 import { getSolPriceUsdOnDate } from "@/lib/coingecko/prices";
 import { resolveTokenSymbols } from "@/lib/tokens";
 import { aggregatePositions } from "@/lib/pnl/aggregator";
+import { HISTORY_INITIAL_DAYS, HISTORY_MAX_DAYS } from "@/lib/constants";
 import {
   completeSyncJob,
   failSyncJob,
@@ -14,19 +15,24 @@ import {
 } from "@/lib/db/queries";
 import type { TradeRow } from "@/lib/db/schema";
 
-const MAX_TX = 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Full sync for a wallet: fetch → parse → enrich with SOL/USD → insert (dedup) →
-// recompute positions. Updates sync_jobs status throughout so the UI can show progress.
+// Sync a wallet over the last `windowDays` days (clamped to the 6-month cap): fetch (cached)
+// → parse → enrich with SOL/USD → insert (dedup) → recompute positions. Older trades already
+// in the DB are left untouched; the persisted window only ever grows (see completeSyncJob).
 export async function syncWallet(
   userId: string,
   wallet: string,
+  windowDays: number = HISTORY_INITIAL_DAYS,
 ): Promise<{ inserted: number }> {
+  const days = Math.min(Math.max(windowDays, HISTORY_INITIAL_DAYS), HISTORY_MAX_DAYS);
+  const sinceMs = Date.now() - days * DAY_MS;
+
   const existing = await getSyncJob(wallet);
   await startSyncJob(wallet);
 
   try {
-    const txs = await fetchRecentTransactions(wallet, MAX_TX);
+    const txs = await fetchTransactionsSince(wallet, sinceMs);
     const parsed = txs
       .map((tx) => parseSwap(tx, wallet))
       .filter((t): t is ParsedTrade => t !== null);
@@ -66,7 +72,7 @@ export async function syncWallet(
     await replaceUserPositions(userId, aggregatePositions(allTrades));
 
     const newest = txs[0]?.signature ?? existing?.last_signature ?? null;
-    await completeSyncJob(wallet, newest, new Date().toISOString());
+    await completeSyncJob(wallet, newest, new Date().toISOString(), days);
     return { inserted };
   } catch (error) {
     await failSyncJob(wallet);

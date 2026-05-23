@@ -59,3 +59,27 @@ export async function fetchRecentTransactions(
 
   return all.slice(0, maxCount);
 }
+
+// Fetch transactions back to `sinceMs`, paginating older with `before` and stopping once a
+// page runs past the cutoff. `maxPages` caps Helius calls for very active wallets (each page
+// is cached, so re-fetching the same range later is free). Returns only in-window txs.
+export async function fetchTransactionsSince(
+  wallet: string,
+  sinceMs: number,
+  maxPages = 60,
+): Promise<HeliusTransaction[]> {
+  const all: HeliusTransaction[] = [];
+  let before: string | undefined;
+
+  for (let page = 0; page < maxPages; page++) {
+    const batch = await fetchTransactionsPage(wallet, before);
+    if (batch.length === 0) break;
+    all.push(...batch);
+    const oldest = batch[batch.length - 1];
+    before = oldest?.signature;
+    if ((oldest?.timestamp ?? 0) * 1000 < sinceMs) break; // gone past the window
+    if (batch.length < PAGE_LIMIT || !before) break;
+  }
+
+  return all.filter((tx) => (tx.timestamp ?? 0) * 1000 >= sinceMs);
+}

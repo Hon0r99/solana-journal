@@ -101,6 +101,7 @@ export interface SyncJobRow {
   last_signature: string | null;
   last_synced_at: string | null;
   status: SyncStatus;
+  window_days: number; // how far back (days) this wallet has been synced; 30..180
 }
 
 // --- journal ---

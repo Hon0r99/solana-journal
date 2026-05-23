@@ -25,8 +25,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <Link href="/dashboard" className="hover:text-foreground">
               Dashboard
             </Link>
-            <Link href="/trades" className="hover:text-foreground">
-              Trades
+            <Link href="/journal" className="hover:text-foreground">
+              Journal
+            </Link>
+            <Link href="/tags" className="hover:text-foreground">
+              Tags
+            </Link>
+            <Link href="/templates" className="hover:text-foreground">
+              Templates
             </Link>
             <Link href="/positions" className="hover:text-foreground">
               Positions

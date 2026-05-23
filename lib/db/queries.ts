@@ -225,13 +225,17 @@ export async function completeSyncJob(
   wallet: string,
   lastSignature: string | null,
   lastSyncedAt: string,
+  windowDays: number,
 ): Promise<void> {
+  // window_days only ever grows — a routine recent sync must not shrink a loaded window.
   await getDb()
     .prepare(
-      `UPDATE sync_jobs SET status = 'completed', last_signature = ?, last_synced_at = ?
+      `UPDATE sync_jobs
+       SET status = 'completed', last_signature = ?, last_synced_at = ?,
+           window_days = MAX(window_days, ?)
        WHERE wallet_address = ?`,
     )
-    .bind(lastSignature, lastSyncedAt, wallet)
+    .bind(lastSignature, lastSyncedAt, windowDays, wallet)
     .run();
 }
 
