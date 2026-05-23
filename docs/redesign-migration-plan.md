@@ -4,15 +4,17 @@ How the existing journal UI evolves into the design system in `docs/design-syste
 specs in `docs/redesign-spec.md`). This covers the **visual** redesign only — it is separate
 from `docs/migration-plan.md`, which records the (completed) tracker→journal data migration.
 
-> **Status (2026-05-23): Phases 1–7 SHIPPED.** The full visual redesign landed across the
-> dashboard, trade reflection page, journal timeline, tags, templates, settings, and
-> navigation — verified live (authed) on desktop + mobile, with typecheck, production build,
-> and 41/41 tests green. Approved deps installed (Radix + react-textarea-autosize). Indigo
-> accent is the `--brand` token (shadcn owns `--accent`). **Remaining: Phase 8 (polish)** —
-> loading skeletons and toast notifications are not yet built (empty states and most error
-> states landed with their screens). Two items were consciously skipped: a settings "Sync"
-> section (passive sync is surfaced on the dashboard) and a delete-account "danger zone"
-> (needs new backend — flag before building).
+> **Status (2026-05-23): COMPLETE — Phases 1–8 SHIPPED.** The full visual redesign landed
+> across the dashboard, trade reflection page, journal timeline, tags, templates, settings,
+> navigation, plus polish (loading skeletons, toasts, error/empty/404 states) — verified live
+> (authed) on desktop + mobile, with typecheck, production build, and 41/41 tests green.
+> Approved deps installed: Radix, react-textarea-autosize, and sonner (toasts). Indigo accent
+> is the `--brand` token (shadcn owns `--accent`). **Consciously skipped** (out of redesign
+> scope): a settings "Sync" section (passive sync is surfaced on the dashboard), a
+> delete-account "danger zone" (needs new backend — flag before building), journal date-range
+> pills (needs a date filter not in the data layer), and the auth/onboarding flows
+> (`/start`, `/onboarding`) which were never part of the 7-screen spec. Toasts cover
+> fire-and-forget actions; note autosave keeps its inline indicator.
 
 ## Conventions for this plan
 
@@ -238,7 +240,7 @@ from the user menu; mobile bottom tab bar works; danger zone requires confirmati
 
 ---
 
-## Phase 8 — Polish (ongoing)
+## Phase 8 — Polish ✅ DONE (2026-05-23)
 
 **Goal:** the invariants hold everywhere. **Dependencies:** Phases 3–7.
 **Complexity:** low–medium, spread out.
