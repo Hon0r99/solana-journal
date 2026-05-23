@@ -1,80 +1,99 @@
 import Link from "next/link";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { formatSignedUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { JournalTradeVM } from "@/app/(app)/journal/journal-data";
 
-// One trade in the timeline (shared by /journal and /tags/[tag]). Tap-friendly: the whole
-// row links to the note page.
+const directionIcon = {
+  Buy: ArrowDownLeft,
+  Sell: ArrowUpRight,
+  Swap: ArrowLeftRight,
+} as const;
+
+// One trade in the timeline (shared by /journal, /dashboard, /tags/[tag]). The whole row is
+// a tap target linking to the note page. An amber dot marks trades still needing reflection.
 export function TradeRow({ trade }: { trade: JournalTradeVM }) {
-  const dotClass =
-    trade.side === "Buy"
-      ? "bg-positive"
-      : trade.side === "Sell"
-        ? "bg-negative"
-        : "bg-muted-foreground";
+  const DirIcon = directionIcon[trade.side];
 
   return (
     <Link
       href={`/trade/${trade.id}`}
-      className="block px-4 py-3 transition-colors hover:bg-accent/50 sm:px-5"
+      className="group flex items-start gap-3 px-5 py-4 transition-colors hover:bg-accent/40"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className={cn("h-2 w-2 shrink-0 rounded-full", dotClass)} aria-hidden />
-            <span className="text-xs text-muted-foreground tabular-nums">{trade.time}</span>
-            <span className="font-medium">{trade.tokenLabel}</span>
-            <span className="text-xs text-muted-foreground">{trade.side}</span>
-            {trade.revenge ? (
-              <span
-                className="rounded-full border border-negative/40 px-2 py-0.5 text-[11px] font-medium text-negative"
-                title="Made soon after a loss and larger than usual"
-              >
-                Revenge?
-              </span>
-            ) : null}
-          </div>
+      {/* Needs-reflection indicator */}
+      <span className="mt-1.5 flex h-2 w-2 shrink-0 items-center" aria-hidden>
+        {!trade.hasNote ? (
+          <span className="h-2 w-2 rounded-full bg-warning" title="Needs reflection" />
+        ) : null}
+      </span>
 
-          <p className="truncate text-xs text-muted-foreground tabular-nums">
-            {trade.inLeg} → {trade.outLeg}
-          </p>
-
-          {trade.notePreview ? (
-            <p className="line-clamp-2 max-w-prose text-sm text-foreground/80">
-              {trade.notePreview}
-            </p>
-          ) : (
-            <span className="inline-block text-sm font-medium text-amber-600 dark:text-amber-500">
-              Add reflection — 30 sec
-            </span>
-          )}
-
-          {trade.tags.length > 0 || trade.templateName ? (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              {trade.tags.map((t) => (
-                <span
-                  key={t}
-                  className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground"
-                >
-                  #{t}
-                </span>
-              ))}
-              {trade.templateName ? (
-                <span className="text-[11px] text-muted-foreground">{trade.templateName}</span>
-              ) : null}
-            </div>
+      {/* Main */}
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="font-mono text-caption tabular-nums text-muted-foreground">
+            {trade.time}
+          </span>
+          <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
+            <DirIcon className="h-3.5 w-3.5" />
+            {trade.side}
+          </span>
+          <span className="font-medium text-foreground">{trade.tokenLabel}</span>
+          {trade.revenge ? (
+            <Badge variant="negative" title="Made soon after a loss and larger than usual">
+              Revenge?
+            </Badge>
           ) : null}
         </div>
 
-        <div
-          className={cn(
-            "shrink-0 text-right text-sm tabular-nums",
-            trade.pnlUsd != null && trade.pnlUsd > 0 && "text-positive",
-            trade.pnlUsd != null && trade.pnlUsd < 0 && "text-negative",
-          )}
+        <p
+          className="truncate text-caption tabular-nums text-muted-foreground"
+          title={`${trade.inLegExact} → ${trade.outLegExact}`}
         >
-          {trade.pnlUsd != null ? formatSignedUsd(trade.pnlUsd) : "—"}
-        </div>
+          {trade.inLeg} → {trade.outLeg}
+        </p>
+
+        {trade.notePreview ? (
+          <p className="line-clamp-2 max-w-prose text-body-sm italic text-foreground/80">
+            {trade.notePreview}
+          </p>
+        ) : (
+          <span className="inline-block text-body-sm text-muted-foreground transition-colors group-hover:text-brand">
+            Reflect on this trade →
+          </span>
+        )}
+
+        {trade.tags.length > 0 || trade.templateName ? (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {trade.tags.map((t) => (
+              <Badge key={t} variant="tag">
+                #{t}
+              </Badge>
+            ))}
+            {trade.templateName ? (
+              <span className="text-micro text-muted-foreground">{trade.templateName}</span>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {/* PnL */}
+      <div className="shrink-0 pl-2 text-right">
+        {trade.pnlUsd != null ? (
+          <span
+            className={cn(
+              "text-h3 tabular-nums",
+              trade.pnlUsd > 0 && "text-positive",
+              trade.pnlUsd < 0 && "text-negative",
+            )}
+          >
+            {formatSignedUsd(trade.pnlUsd)}
+          </span>
+        ) : (
+          <span className="text-caption text-muted-foreground">
+            {trade.side === "Buy" ? "Position opened" : "No P/L"}
+          </span>
+        )}
       </div>
     </Link>
   );

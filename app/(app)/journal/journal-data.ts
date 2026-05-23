@@ -6,7 +6,7 @@ import { aggregateRealizedSells, tradeToAssetEvent } from "@/lib/pnl/aggregator"
 import { QUOTE_MINTS } from "@/lib/constants";
 import { detectRevengeTrades, type RevengeInput } from "@/lib/notes/revenge";
 import { notePreview, parseNoteData } from "@/lib/notes/serialize";
-import { formatLeg, shortenAddress } from "@/lib/format";
+import { formatLegParts, shortenAddress } from "@/lib/format";
 
 export type TradeSide = "Buy" | "Sell" | "Swap";
 
@@ -16,8 +16,10 @@ export interface JournalTradeVM {
   time: string; // HH:MM (UTC)
   side: TradeSide;
   tokenLabel: string;
-  inLeg: string;
+  inLeg: string; // compact (e.g. "4.08M RETARDATIDE")
   outLeg: string;
+  inLegExact: string; // full precision, for tooltips
+  outLegExact: string;
   pnlUsd: number | null;
   hasNote: boolean;
   notePreview: string | null;
@@ -85,14 +87,18 @@ export function buildJournal(
     const note = noteByTradeId.get(t.id) ?? null;
     const tags = note ? (tagsByNoteId.get(note.id) ?? []) : [];
     const templateId = note?.template_id ?? t.template_id ?? null;
+    const inLeg = formatLegParts(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals);
+    const outLeg = formatLegParts(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals);
     return {
       id: t.id,
       blockTime: t.block_time,
       time: t.block_time.slice(11, 16),
       side: side(t),
       tokenLabel: assetLabel(t),
-      inLeg: formatLeg(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals),
-      outLeg: formatLeg(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals),
+      inLeg: inLeg.compact,
+      outLeg: outLeg.compact,
+      inLegExact: inLeg.exact,
+      outLegExact: outLeg.exact,
       pnlUsd: pnlBySig.get(t.transaction_signature) ?? null,
       hasNote: t.has_note === 1 || Boolean(note),
       notePreview: note

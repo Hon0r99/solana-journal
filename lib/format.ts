@@ -32,6 +32,19 @@ export function formatAmount(value: number): string {
   return amount.format(value);
 }
 
+// Compact token amount with K/M/B/T suffix (e.g. "4.08M"), for memecoin amounts that can run
+// to 10+ digits. Pair with the exact value in a tooltip — see formatLegParts.
+export function formatCompactAmount(value: number): string {
+  const abs = Math.abs(value);
+  const trim = (n: number) =>
+    n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  if (abs >= 1e12) return `${trim(value / 1e12)}T`;
+  if (abs >= 1e9) return `${trim(value / 1e9)}B`;
+  if (abs >= 1e6) return `${trim(value / 1e6)}M`;
+  if (abs >= 1e3) return `${trim(value / 1e3)}K`;
+  return formatAmount(value);
+}
+
 // USD price with extra precision for sub-dollar tokens (e.g. "$0.000021").
 export function formatPrice(value: number): string {
   const digits = value !== 0 && Math.abs(value) < 1 ? 6 : 2;
@@ -54,4 +67,17 @@ export function formatLeg(
   decimals: number,
 ): string {
   return `${formatAmount(rawToNumber(amount, decimals))} ${symbol ?? shortenAddress(mint)}`;
+}
+
+// A swap leg in both compact (display) and exact (tooltip) form, so long memecoin amounts
+// never overflow the row (design-system invariant #8).
+export function formatLegParts(
+  symbol: string | null,
+  mint: string,
+  amount: string,
+  decimals: number,
+): { compact: string; exact: string } {
+  const n = rawToNumber(amount, decimals);
+  const label = symbol ?? shortenAddress(mint);
+  return { compact: `${formatCompactAmount(n)} ${label}`, exact: `${formatAmount(n)} ${label}` };
 }
