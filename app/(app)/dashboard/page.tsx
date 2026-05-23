@@ -13,11 +13,11 @@ import { defaultTemplateIdForStyle, descriptionForTemplate } from "@/lib/notes/s
 import { displayCount, formatPct, formatSignedUsd } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TradeRow } from "@/components/journal/trade-row";
 import { TemplateCard } from "@/components/templates/template-card";
+import { SyncIndicator } from "./components/sync-indicator";
 import { buildJournal } from "../journal/journal-data";
 import { computeWeekStats } from "./stats";
 
@@ -36,15 +36,6 @@ function weekRangeLabel(now = new Date()): string {
   );
   const sunday = monday + 6 * 86_400_000;
   return `${monthDay.format(new Date(monday))} – ${monthDay.format(new Date(sunday))}`;
-}
-
-function relativeFromNow(iso: string): string {
-  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (min < 1) return "just now";
-  if (min < 60) return `${min} min ago`;
-  const hr = Math.round(min / 60);
-  if (hr < 24) return `${hr}h ago`;
-  return `${Math.round(hr / 24)}d ago`;
 }
 
 export default async function DashboardPage() {
@@ -119,7 +110,9 @@ export default async function DashboardPage() {
           <h1 className="text-h1">This week</h1>
           <p className="mt-1 text-caption text-muted-foreground">{weekRangeLabel()}</p>
         </div>
-        <SyncIndicator syncJob={syncJob} />
+        {syncJob ? (
+          <SyncIndicator status={syncJob.status} lastSyncedAt={syncJob.last_synced_at} />
+        ) : null}
       </div>
 
       {/* Hero + secondary stats */}
@@ -251,29 +244,5 @@ export default async function DashboardPage() {
         </Link>
       </div>
     </div>
-  );
-}
-
-// Passive "last synced" indicator (CLAUDE.md: passive sync, no manual refresh button).
-function SyncIndicator({
-  syncJob,
-}: {
-  syncJob: { status: string; last_synced_at: string | null } | null;
-}) {
-  if (!syncJob) return null;
-  if (syncJob.status === "syncing" || syncJob.status === "pending") {
-    return (
-      <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-warning" />
-        Syncing…
-      </span>
-    );
-  }
-  if (!syncJob.last_synced_at) return null;
-  return (
-    <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
-      <span className="h-1.5 w-1.5 rounded-full bg-positive" />
-      Synced {relativeFromNow(syncJob.last_synced_at)}
-    </span>
   );
 }

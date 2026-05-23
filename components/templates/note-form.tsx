@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -73,6 +74,20 @@ export function NoteForm({
   const postFields = fields.filter((f) => f.section === "post");
 
   async function doSave() {
+    // Never create a note with no actual reflection content (autosave firing right after a
+    // delete, or "Done"/template-change on an untouched trade). Persisting an empty,
+    // template-only note would falsely count the trade as journaled (inflating the
+    // journaling-rate north-star metric). Once a note exists, keep saving so edits/clears stick.
+    const isEmpty =
+      Object.keys(pre).length === 0 &&
+      Object.keys(post).length === 0 &&
+      !externalLink.trim() &&
+      selectedTagIds.length === 0;
+    if (!exists && isEmpty) {
+      dirty.current = false;
+      setStatus("idle");
+      return;
+    }
     setStatus("saving");
     const payload: SaveNotePayload = {
       tradeId,
@@ -168,12 +183,16 @@ export function NoteForm({
     if (!window.confirm("Delete this reflection? The trade itself is not affected.")) return;
     const res = await deleteNote(tradeId);
     if (res.ok) {
+      dirty.current = false;
       setPre({});
       setPost({});
       setExternalLink("");
       setSelectedTagIds([]);
       setExists(false);
       setStatus("idle");
+      toast.success("Reflection deleted");
+    } else {
+      toast.error("Couldn't delete — try again");
     }
   }
 
@@ -200,7 +219,7 @@ export function NoteForm({
           </SelectContent>
         </Select>
         <span className="text-caption text-muted-foreground">
-          Switching templates may discard answers not in the new one.
+          Changing template will clear unsupported fields.
         </span>
       </div>
 
@@ -237,7 +256,7 @@ export function NoteForm({
       ) : null}
 
       {/* External link */}
-      <FormField label="External link" hint="Optional — a tweet, news article, or chart.">
+      <FormField label="External link" hint="Tweet, news article, or chart">
         <Input
           type="url"
           inputMode="url"

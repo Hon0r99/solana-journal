@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { hasActiveAccess } from "@/lib/subscription";
+import { AppNav } from "@/components/shared/app-nav";
 import { MobileNav } from "@/components/shared/mobile-nav";
 import { UserMenu } from "@/components/shared/user-menu";
 import { Paywall } from "./paywall";
@@ -26,14 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <Link href="/dashboard" className="text-body-sm font-semibold tracking-tight">
               Solana Journal
             </Link>
-            <nav className="hidden items-center gap-6 text-body-sm text-muted-foreground sm:flex">
-              <Link href="/dashboard" className="transition-colors hover:text-foreground">
-                Dashboard
-              </Link>
-              <Link href="/journal" className="transition-colors hover:text-foreground">
-                Journal
-              </Link>
-            </nav>
+            <AppNav />
           </div>
           <UserMenu email={user.email} />
         </div>

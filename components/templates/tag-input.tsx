@@ -79,7 +79,7 @@ export function TagInput({
       <Input
         type="text"
         value={query}
-        placeholder="Add a tag…"
+        placeholder="Add tag (e.g. fomo, planned)"
         onChange={(e) => setQuery(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") {

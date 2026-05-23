@@ -60,9 +60,11 @@ Every service is chosen to run on a free tier. The only fixed cost is the domain
   unbounded history is not the product.)
 - **Cache aggressively.** All Helius calls cached in D1 ≥24h. Never call Helius for the
   same wallet+timerange twice.
-- **Passive sync, no manual refresh button.** First-login sync + a daily background cron
-  per user. Surface a "last synced" indicator instead of a refresh button. (The rate-limited
-  `POST /api/sync` endpoint stays as the internal trigger.)
+- **Passive sync; manual refresh allowed but bounded.** First-login sync + a daily background
+  cron per user remain the *primary* refresh. The "last synced" indicator doubles as a manual
+  "Sync now" trigger (`POST /api/sync`, rate-limited to 1/hour, surfaced only when stale).
+  **No** auto-sync on page open — keep Helius usage bounded. (Updated 2026-05-23: reverses the
+  earlier "no manual refresh button" stance — see `docs/decisions.md`.)
 - **No premature optimization.** MVP++. No complex state management, no microservices,
   no over-abstraction.
 - **No password auth, ever.** Magic link only.

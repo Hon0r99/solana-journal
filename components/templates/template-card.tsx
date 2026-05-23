@@ -36,7 +36,7 @@ export function TemplateCard({
   return (
     <Link
       href={href}
-      className="group flex min-h-[7rem] flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+      className="group flex min-h-[7rem] flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-h3 text-foreground">{name}</h3>
@@ -67,7 +67,7 @@ export function NewTemplateCard({
   return (
     <Link
       href={href}
-      className="flex min-h-[7rem] items-center justify-center gap-2 rounded-lg border border-dashed border-border p-5 text-body-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+      className="flex min-h-[7rem] items-center justify-center gap-2 rounded-lg border border-dashed border-border p-5 text-body-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
     >
       <Plus className="h-4 w-4" />
       {label}

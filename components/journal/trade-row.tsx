@@ -11,6 +11,14 @@ const directionIcon = {
   Swap: ArrowLeftRight,
 } as const;
 
+// Color hint on the icon aids skim-reading (incoming = emerald buy, outgoing = rose sell).
+// Color is never the only signal — the icon shape + side label still carry it (invariant #7).
+const directionColor = {
+  Buy: "text-positive",
+  Sell: "text-negative",
+  Swap: "text-muted-foreground",
+} as const;
+
 // One trade in the timeline (shared by /journal, /dashboard, /tags/[tag]). The whole row is
 // a tap target linking to the note page. An amber dot marks trades still needing reflection.
 export function TradeRow({ trade }: { trade: JournalTradeVM }) {
@@ -19,7 +27,7 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
   return (
     <Link
       href={`/trade/${trade.id}`}
-      className="group flex items-start gap-3 px-5 py-4 transition-colors hover:bg-accent/40"
+      className="group flex items-start gap-3 px-5 py-4 transition-colors hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand/40"
     >
       {/* Needs-reflection indicator */}
       <span className="mt-1.5 flex h-2 w-2 shrink-0 items-center" aria-hidden>
@@ -35,7 +43,7 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
             {trade.time}
           </span>
           <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
-            <DirIcon className="h-3.5 w-3.5" />
+            <DirIcon className={cn("h-3.5 w-3.5", directionColor[trade.side])} />
             {trade.side}
           </span>
           <span className="font-medium text-foreground">{trade.tokenLabel}</span>

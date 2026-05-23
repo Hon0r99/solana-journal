@@ -8,7 +8,7 @@ import {
   getTagsByUser,
   getTradesByUser,
 } from "@/lib/db/queries";
-import { formatPct, formatSignedUsd } from "@/lib/format";
+import { displayCount, formatPct, formatSignedUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -109,12 +109,15 @@ export default async function TagsPage({
               <Link
                 key={tag.id}
                 href={`/tags/${encodeURIComponent(tag.name)}`}
-                className="group flex flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+                className="group flex flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
               >
                 <div className="flex items-baseline justify-between gap-2">
                   <h2 className="text-h3 text-foreground">#{tag.name}</h2>
-                  <span className="text-caption text-muted-foreground">
-                    {tag.tradeCount} {tag.tradeCount === 1 ? "trade" : "trades"}
+                  <span
+                    className="text-caption text-muted-foreground"
+                    title={tag.tradeCount >= 50 ? `${tag.tradeCount} trades` : undefined}
+                  >
+                    {displayCount(tag.tradeCount)} {tag.tradeCount === 1 ? "trade" : "trades"}
                   </span>
                 </div>
                 {tag.closedCount > 0 ? (

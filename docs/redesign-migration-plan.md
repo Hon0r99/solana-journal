@@ -20,8 +20,8 @@ from `docs/migration-plan.md`, which records the (completed) tracker→journal d
 > "almost there." Captured in `docs/visual-polish-spec.md` and phased below as **Phase 9**
 > (Sprint 1 — critical fixes), **Phase 10** (Sprint 2 — UX refinement), **Phase 11** (Sprint 3
 > — polish & edge cases). These continue the redesign numbering (they belong here, with Phases
-> 1–8, not in `migration-plan.md`, which is the unrelated data migration). Sprint 1 ships
-> first; Sprints 2–3 pause for review.
+> 1–8, not in `migration-plan.md`, which is the unrelated data migration). **All three
+> shipped** (Phases 9–11), each reviewed and approved by the user before the next.
 
 ## Conventions for this plan
 
@@ -322,9 +322,10 @@ independent.
 
 ---
 
-## Phase 10 — Sprint 2: UX refinement ▶ implemented, pending review (2026-05-23)
+## Phase 10 — Sprint 2: UX refinement ✅ DONE (2026-05-23)
 
-> **Implemented.** Two scope calls made with the user (2026-05-23): (1) **2.7 placeholders**
+> **Shipped** in `feat(design): Phase 10 — Sprint 2 UX refinement` (8dd617e). Two scope calls
+> made with the user (2026-05-23): (1) **2.7 placeholders**
 > shipped as **migration `0013`** enriching the seeded field JSON (placeholders are already a
 > rendered field property — no code map, no schema change), applied to local D1; lightly
 > reworded to stay apostrophe/quote-free per 0010's convention. (2) **2.1 `%` return + hold
@@ -373,7 +374,22 @@ tests + build green; shared TradeRow identical across dashboard/journal/tags.
 
 ---
 
-## Phase 11 — Sprint 3: polish & edge cases ⏸ pending review
+## Phase 11 — Sprint 3: polish & edge cases ✅ DONE (2026-05-23)
+
+> **Shipped.** Built on Phase 8 (Sonner, skeletons, empty/error states already in place),
+> so this was a delta pass: **3.3** reflection-delete toast + **3.4** actionable, rate-limited
+> "Sync now" indicator (new client component; the user approved reversing CLAUDE.md's "no manual
+> refresh button" — `CLAUDE.md` + `docs/decisions.md` updated; **auto-sync-on-open NOT built**,
+> per the Helius constraint); **3.5** `displayCount` on tag usage counts; **3.6** active-nav
+> highlight (`components/shared/app-nav.tsx`); **3.8** microcopy (template-switch hint, external
+> link hint, tag placeholder); **3.9/3.10** focus rings on the primary clickable rows/cards;
+> **3.12** direction-icon color hints. Also hardened `note-form` so autosave/"Done" never
+> persists an empty, template-only note (would falsely inflate the journaling-rate north-star
+> metric). **Consciously not done:** **3.11** the `formatNumber(value,type)` *rewrite* — the
+> existing `lib/format.ts` helpers already encode the rules; a wholesale refactor of working,
+> widely-used formatters wasn't warranted (audited instead). **3.7** mobile QA relies on
+> responsive classes already in place — not exercised live here (authed pages need a synced
+> wallet). typecheck clean, 41/41 tests, build + lint green.
 
 **Goal:** `docs/visual-polish-spec.md` Sprint 3. **Dependencies:** Phases 9–10. **Complexity:**
 low–medium, spread out. **Est:** ~1 weekend. **Gate:** start only after the user reviews Sprint 2.

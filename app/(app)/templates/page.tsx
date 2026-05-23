@@ -25,7 +25,7 @@ function TemplateGridCard({ t, used }: { t: TemplateRow; used: number }) {
       <Link
         href={`/templates/${t.id}/edit`}
         aria-label={isSystem ? `View or copy ${t.name}` : `Edit ${t.name}`}
-        className="absolute inset-0 rounded-lg"
+        className="absolute inset-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
       />
       <div className="pointer-events-none relative">
         <div className="flex items-start justify-between gap-2">

@@ -21,6 +21,22 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Sync indicator becomes a manual (rate-limited) "Sync now" trigger
+
+**Context:** visual-polish Fix 3.4 wants the "Synced Xh ago" indicator to be actionable. This
+conflicts with the original "Passive sync, **no manual refresh button**" constraint (chosen to
+bound Helius free-tier usage).
+**Decision:** make the dashboard sync indicator a clickable "Sync now" button — but only when
+**stale** (>2h), routing through the existing **rate-limited** `POST /api/sync` (≤1/hour), with
+a toast on the result. **Rejected** the spec's auto-sync-on-dashboard-open (>1h): it would
+multiply Helius calls per session and most directly undermines the passive-sync constraint.
+The daily cron + first-login sync stay the primary refresh.
+**Why:** the actionable indicator is a real UX win and the trigger already existed internally;
+gating it on staleness + the 1/hour limit keeps Helius usage bounded, so the reversal is narrow.
+The user approved this trade-off (2026-05-23).
+**Consequences:** `CLAUDE.md`'s sync constraint updated to "manual refresh allowed but bounded."
+`SyncIndicator` is now a client component (`app/(app)/dashboard/components/sync-indicator.tsx`).
+
 ## 2026-05-23 — Visual polish pass: Positions out of nav, "Solana Journal", no Save button
 
 **Context:** a post-redesign QA (`docs/visual-polish-spec.md`, phased as redesign Phases 9–11)
