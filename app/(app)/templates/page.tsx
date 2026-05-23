@@ -3,8 +3,56 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTemplateUsageCounts, getTemplatesForUser } from "@/lib/db/queries";
 import { parseTemplateFields } from "@/lib/notes/fields";
+import { TRADING_STYLES } from "@/lib/notes/system-templates";
+import type { TemplateRow } from "@/lib/db/schema";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { NewTemplateCard } from "@/components/templates/template-card";
 import { DeleteTemplateButton } from "@/components/templates/delete-template-button";
+
+const styleLabel = (value: string | null) =>
+  value ? (TRADING_STYLES.find((s) => s.value === value)?.label ?? value) : null;
+
+function TemplateGridCard({ t, used }: { t: TemplateRow; used: number }) {
+  const fields = parseTemplateFields(t.fields);
+  const pre = fields.filter((f) => f.section === "pre").length;
+  const post = fields.filter((f) => f.section === "post").length;
+  const isSystem = t.is_system === 1;
+  const style = styleLabel(t.trading_style);
+
+  return (
+    <div className="relative flex min-h-[8rem] flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30">
+      <Link
+        href={`/templates/${t.id}/edit`}
+        aria-label={isSystem ? `View or copy ${t.name}` : `Edit ${t.name}`}
+        className="absolute inset-0 rounded-lg"
+      />
+      <div className="pointer-events-none relative">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-h3 text-foreground">{t.name}</h3>
+          {isSystem ? <Badge variant="neutral">System</Badge> : null}
+        </div>
+        {style ? <p className="mt-1 text-caption text-muted-foreground">{style}</p> : null}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-muted-foreground">
+          <span>
+            {pre} pre · {post} post
+          </span>
+          <span>
+            used by {used} {used === 1 ? "trade" : "trades"}
+          </span>
+        </div>
+      </div>
+      <div className="relative mt-auto flex items-center gap-3 pt-4 text-caption">
+        <span className="text-brand">{isSystem ? "View / copy →" : "Edit →"}</span>
+        {!isSystem ? (
+          <span className="pointer-events-auto z-10 ml-auto">
+            <DeleteTemplateButton templateId={t.id} />
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 export default async function TemplatesPage() {
   const user = await getCurrentUser();
@@ -18,66 +66,33 @@ export default async function TemplatesPage() {
   const system = templates.filter((t) => t.is_system === 1);
   const custom = templates.filter((t) => t.is_system === 0);
 
-  function row(t: (typeof templates)[number]) {
-    const fieldCount = parseTemplateFields(t.fields).length;
-    const used = usage.get(t.id) ?? 0;
-    return (
-      <div
-        key={t.id}
-        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5"
-      >
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{t.name}</span>
-            {t.is_system === 1 ? (
-              <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-secondary-foreground">
-                system
-              </span>
-            ) : null}
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {fieldCount} field{fieldCount === 1 ? "" : "s"} · used by {used} trade
-            {used === 1 ? "" : "s"}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <Link
-            href={`/templates/${t.id}/edit`}
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
-            {t.is_system === 1 ? "View / copy" : "Edit"}
-          </Link>
-          {t.is_system === 0 ? <DeleteTemplateButton templateId={t.id} /> : null}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Templates</h1>
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-h1">Templates</h1>
+          <p className="mt-1 text-caption text-muted-foreground">Your reflection structures.</p>
+        </div>
         <Link href="/templates/new/edit">
-          <Button size="sm">+ Create template</Button>
+          <Button size="sm">Create custom template</Button>
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border divide-y divide-border">
-        {system.map(row)}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {system.map((t) => (
+          <TemplateGridCard key={t.id} t={t} used={usage.get(t.id) ?? 0} />
+        ))}
       </div>
 
-      {custom.length > 0 ? (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Your templates</h2>
-          <div className="overflow-hidden rounded-lg border border-border divide-y divide-border">
-            {custom.map(row)}
-          </div>
+      <div className="space-y-3">
+        <h2 className="text-h3 text-muted-foreground">Your templates</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {custom.map((t) => (
+            <TemplateGridCard key={t.id} t={t} used={usage.get(t.id) ?? 0} />
+          ))}
+          <NewTemplateCard href="/templates/new/edit" />
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          You haven&apos;t created any custom templates yet.
-        </p>
-      )}
+      </div>
     </div>
   );
 }

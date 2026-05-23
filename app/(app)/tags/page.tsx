@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Tags as TagsIcon } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getNoteTagsForUser,
@@ -7,10 +8,13 @@ import {
   getTagsByUser,
   getTradesByUser,
 } from "@/lib/db/queries";
-import { formatSignedUsd } from "@/lib/format";
+import { formatPct, formatSignedUsd } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   buildTagStats,
+  overallStats,
   pnlByTradeId,
   sortTagStats,
   type TagSort,
@@ -48,6 +52,7 @@ export default async function TagsPage({
   ]);
 
   const pnlById = pnlByTradeId(trades);
+  const overall = overallStats(pnlById);
   const stats = buildTagStats(tagRows, notes, links, pnlById);
   const recentOrder = new Map(
     [...tagRows]
@@ -58,9 +63,12 @@ export default async function TagsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Tags</h1>
-        <form method="get" className="flex items-center gap-2 text-sm">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-h1">Tags</h1>
+          <p className="mt-1 text-caption text-muted-foreground">Patterns by category.</p>
+        </div>
+        <form method="get" className="flex items-center gap-2 text-caption">
           <label htmlFor="sort" className="text-muted-foreground">
             Sort
           </label>
@@ -68,7 +76,8 @@ export default async function TagsPage({
             id="sort"
             name="sort"
             defaultValue={sort}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-10 rounded-md border border-input bg-card px-3 text-body-sm transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20"
+            // GET form submits on change without JS via the native control + Apply fallback
           >
             {SORTS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -76,50 +85,72 @@ export default async function TagsPage({
               </option>
             ))}
           </select>
+          <noscript>
+            <button type="submit" className="text-brand">
+              Apply
+            </button>
+          </noscript>
         </form>
       </div>
 
       {tagRows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No tags yet. Tag a trade from its reflection page to start spotting patterns.
-        </p>
+        <EmptyState
+          icon={TagsIcon}
+          title="No tags yet"
+          description="Tags appear here as you label trade reflections. Add one from any trade's note page to start spotting patterns."
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-border">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-muted/40 text-left text-muted-foreground">
-              <tr>
-                <th className="px-4 py-2 font-medium">Tag</th>
-                <th className="px-4 py-2 text-right font-medium">Trades</th>
-                <th className="px-4 py-2 text-right font-medium">Total P/L</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {sorted.map((tag) => (
-                <tr key={tag.id} className="hover:bg-accent/50">
-                  <td className="px-4 py-2">
-                    <Link
-                      href={`/tags/${encodeURIComponent(tag.name)}`}
-                      className="font-medium hover:underline"
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sorted.map((tag) => {
+            const tagAvg = tag.closedCount ? tag.pnlUsd / tag.closedCount : 0;
+            const delta = tagAvg - overall.avgPerClosed;
+            const showComparison = tag.closedCount > 0 && overall.closedCount > 0;
+            return (
+              <Link
+                key={tag.id}
+                href={`/tags/${encodeURIComponent(tag.name)}`}
+                className="group flex flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <h2 className="text-h3 text-foreground">#{tag.name}</h2>
+                  <span className="text-caption text-muted-foreground">
+                    {tag.tradeCount} {tag.tradeCount === 1 ? "trade" : "trades"}
+                  </span>
+                </div>
+                {tag.closedCount > 0 ? (
+                  <>
+                    <p
+                      className={cn(
+                        "mt-3 text-h2 tabular-nums",
+                        tag.pnlUsd > 0 && "text-positive",
+                        tag.pnlUsd < 0 && "text-negative",
+                      )}
                     >
-                      #{tag.name}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
-                    {tag.tradeCount}
-                  </td>
-                  <td
-                    className={cn(
-                      "px-4 py-2 text-right tabular-nums",
-                      tag.pnlUsd > 0 && "text-positive",
-                      tag.pnlUsd < 0 && "text-negative",
-                    )}
-                  >
-                    {tag.closedCount > 0 ? formatSignedUsd(tag.pnlUsd) : "—"}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+                      {formatSignedUsd(tag.pnlUsd)}
+                    </p>
+                    <p className="mt-1 text-caption text-muted-foreground">
+                      {formatPct(tag.wins / tag.closedCount)} win rate · {tag.closedCount} closed
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-3 text-caption text-muted-foreground">No closed trades yet.</p>
+                )}
+                {showComparison ? (
+                  <p className="mt-3 text-caption text-muted-foreground">
+                    <span
+                      className={cn(
+                        "font-medium tabular-nums",
+                        delta >= 0 ? "text-positive" : "text-negative",
+                      )}
+                    >
+                      {formatSignedUsd(delta)}
+                    </span>{" "}
+                    vs your average per trade
+                  </p>
+                ) : null}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>

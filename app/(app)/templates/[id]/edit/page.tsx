@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTemplateForUser } from "@/lib/db/queries";
 import { parseTemplateFields } from "@/lib/notes/fields";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { TemplateBuilder } from "@/components/templates/template-builder";
 
 export default async function TemplateEditPage({
@@ -22,11 +25,15 @@ export default async function TemplateEditPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <Link href="/templates" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Templates
+      <div className="space-y-2">
+        <Link
+          href="/templates"
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-3")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Templates
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">
+        <h1 className="text-h1">
           {creating ? "New template" : isSystemSource ? "Copy template" : "Edit template"}
         </h1>
       </div>

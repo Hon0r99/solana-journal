@@ -55,7 +55,7 @@ function blankField(): EditableField {
 }
 
 const selectClass =
-  "h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  "h-10 rounded-md border border-input bg-card px-3 text-body-sm transition-colors focus-visible:border-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/20";
 
 export function TemplateBuilder({
   templateId,
@@ -149,7 +149,7 @@ export function TemplateBuilder({
       </div>
 
       <div className="space-y-3">
-        <h2 className="text-sm font-medium">Fields</h2>
+        <h2 className="text-h3">Fields</h2>
         {fields.length === 0 ? (
           <p className="text-sm text-muted-foreground">No fields yet. Add one below.</p>
         ) : null}

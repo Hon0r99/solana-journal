@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft, Lightbulb } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getNoteTagsForUser,
@@ -9,6 +10,8 @@ import {
   getTradesByUser,
 } from "@/lib/db/queries";
 import { formatPct, formatSignedUsd } from "@/lib/format";
+import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { DayGroup } from "@/components/journal/day-group";
@@ -39,7 +42,6 @@ export default async function TagDetailPage({
   const pnlById = pnlByTradeId(trades);
   const overall = overallStats(pnlById);
   const stat = buildTagStats([tag], notes, links, pnlById)[0];
-  const tagAvg = stat.closedCount ? stat.pnlUsd / stat.closedCount : 0;
   const tagWinRate = stat.closedCount ? stat.wins / stat.closedCount : 0;
 
   const tagsByNoteId = new Map<string, string[]>();
@@ -53,17 +55,29 @@ export default async function TagDetailPage({
     tag: tag.name,
   });
 
+  // Insight only when statistically meaningful (design: > 5 closed trades).
+  const showInsight = stat.closedCount >= 5 && overall.closedCount > 0;
+  const winDiff = tagWinRate - overall.winRate;
+
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/tags" className="text-sm text-muted-foreground hover:text-foreground">
-          ← All tags
+      <div className="space-y-2">
+        <Link
+          href="/tags"
+          className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-3")}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          All tags
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">#{tag.name}</h1>
+        <h1 className="text-h1">#{tag.name}</h1>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="Trades tagged" value={String(stat.tradeCount)} sub={`${stat.closedCount} closed`} />
+        <StatCard
+          label="Trades tagged"
+          value={String(stat.tradeCount)}
+          sub={`${stat.closedCount} closed`}
+        />
         <StatCard
           label="Total P/L"
           value={stat.closedCount ? formatSignedUsd(stat.pnlUsd) : "—"}
@@ -76,22 +90,25 @@ export default async function TagDetailPage({
         />
       </div>
 
-      {stat.closedCount > 0 && overall.closedCount > 0 ? (
-        <p className="rounded-lg border border-border bg-card px-5 py-3 text-sm text-muted-foreground">
-          Your average across all closed trades:{" "}
-          <span className={cn("font-medium tabular-nums", overall.avgPerClosed >= 0 ? "text-positive" : "text-negative")}>
-            {formatSignedUsd(overall.avgPerClosed)}
-          </span>
-          . With <span className="font-medium text-foreground">#{tag.name}</span>:{" "}
-          <span className={cn("font-medium tabular-nums", tagAvg >= 0 ? "text-positive" : "text-negative")}>
-            {formatSignedUsd(tagAvg)}
-          </span>
-          .
-        </p>
+      {showInsight ? (
+        <Card accent className="flex items-start gap-3 p-5">
+          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-warning" />
+          <p className="text-body-sm text-foreground/80">
+            Your <span className="font-medium text-foreground">#{tag.name}</span> trades win{" "}
+            <span className="font-medium tabular-nums">{formatPct(tagWinRate)}</span> of the time
+            vs your overall{" "}
+            <span className="font-medium tabular-nums">{formatPct(overall.winRate)}</span>.{" "}
+            {Math.abs(winDiff) >= 0.05
+              ? winDiff > 0
+                ? "This pattern is working for you."
+                : "Worth a closer look at this pattern."
+              : "Roughly in line with your average."}
+          </p>
+        </Card>
       ) : null}
 
       {days.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No trades carry this tag yet.</p>
+        <p className="text-body-sm text-muted-foreground">No trades carry this tag yet.</p>
       ) : (
         <div className="space-y-4">
           {days.map((day) => (
