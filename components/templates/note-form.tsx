@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import type { TemplateField } from "@/lib/notes/fields";
 import type { NoteAnswerValue, NoteData } from "@/lib/notes/serialize";
@@ -74,8 +73,10 @@ export function NoteForm({
       setExists(true);
       setStatus("saved");
       // North-star metric: count the first time a trade gets journaled (not every autosave).
+      // Dynamic import keeps posthog-js out of this (mobile-critical) page's bundle; the
+      // provider has already initialized the singleton on pageview.
       if (wasNew && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
-        posthog.capture("trade_journaled", { tradeId });
+        void import("posthog-js").then((m) => m.default.capture("trade_journaled", { tradeId }));
       }
     } else {
       setStatus("error");
