@@ -27,3 +27,7 @@ MAGIC_LINK_SIGNING_SECRET=
 # CoinGecko demo API key (optional) — historical SOL/USD prices.
 # Works without a key at low volume, but a key avoids rate limits.
 COINGECKO_API_KEY=
+
+# Bearer secret for the daily sync endpoint (GET /api/cron/sync). Set it, then point a
+# Cloudflare Cron Trigger or external scheduler at the URL with an Authorization header.
+CRON_SECRET=

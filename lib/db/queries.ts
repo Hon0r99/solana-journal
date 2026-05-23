@@ -204,6 +204,18 @@ export async function upsertHeliusCache(input: UpsertHeliusCacheInput): Promise<
 
 // --- sync jobs ---
 
+// Every user's wallet, for the daily incremental sync.
+export async function getWalletsToSync(): Promise<
+  { user_id: string; wallet_address: string }[]
+> {
+  const { results } = await getDb()
+    .prepare(
+      "SELECT id AS user_id, wallet_address FROM users WHERE wallet_address IS NOT NULL",
+    )
+    .all<{ user_id: string; wallet_address: string }>();
+  return results;
+}
+
 export async function getSyncJob(wallet: string): Promise<SyncJobRow | null> {
   return getDb()
     .prepare("SELECT * FROM sync_jobs WHERE wallet_address = ?")

@@ -12,4 +12,5 @@ interface CloudflareEnv {
   MAGIC_LINK_SIGNING_SECRET: string;
   NEXT_PUBLIC_APP_URL: string;
   COINGECKO_API_KEY?: string; // optional demo key for CoinGecko historical prices
+  CRON_SECRET?: string; // bearer secret for the daily /api/cron/sync endpoint
 }
