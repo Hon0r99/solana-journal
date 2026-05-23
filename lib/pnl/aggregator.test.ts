@@ -29,6 +29,9 @@ function makeTrade(overrides: Partial<TradeRow>): TradeRow {
     sol_price_usd_at_time: "20",
     raw_data: null,
     note: null,
+    note_id: null,
+    template_id: null,
+    has_note: 0,
     created_at: "2024-01-01T00:00:00.000Z",
     ...overrides,
   };

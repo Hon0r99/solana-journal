@@ -44,7 +44,10 @@ export async function syncWallet(
       () => new Map<string, string | null>(),
     );
 
-    const rows: Omit<TradeRow, "id" | "created_at">[] = parsed.map((p) => {
+    const rows: Omit<
+      TradeRow,
+      "id" | "created_at" | "note_id" | "template_id" | "has_note"
+    >[] = parsed.map((p) => {
       const price = priceByDate.get(p.block_time.slice(0, 10)) ?? null;
       return {
         ...p,

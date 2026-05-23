@@ -1,0 +1,18 @@
+-- 0010_seed_system_templates.sql — the 4 pre-built templates (user_id = NULL, is_system).
+-- Canonical source for the seeded field definitions (mirrors docs/architecture.md). Stable
+-- ids (sys_*) are referenced from lib/notes/system-templates.ts for style-matching.
+-- JSON uses double quotes; the SQL string is single-quoted, so no escaping is needed (no
+-- apostrophes appear in any label/placeholder).
+
+INSERT INTO templates (id, user_id, name, trading_style, is_system, fields) VALUES
+('sys_memecoin_snipe', NULL, 'Memecoin Snipe', 'memecoin_sniper', 1,
+ '[{"id":"source","label":"Where did you hear about it?","type":"text_short","section":"pre","placeholder":"KOL / launch group / dexscreener / etc."},{"id":"why_this_one","label":"Why this one (not other launches today)?","type":"text","section":"pre"},{"id":"target_multiplier","label":"Target multiplier","type":"number","section":"pre","suffix":"x"},{"id":"hard_stop_pct","label":"Hard stop (% loss to exit)","type":"number","section":"pre","suffix":"%"},{"id":"max_hold_time","label":"Max time to hold","type":"text_short","section":"pre"},{"id":"conviction","label":"Conviction","type":"select","section":"pre","options":["1 - low","2","3","4","5 - very high"]},{"id":"what_went_different","label":"What went different than expected?","type":"text","section":"post"}]'),
+
+('sys_swing_trade', NULL, 'Swing Trade', 'swing_trader', 1,
+ '[{"id":"setup_type","label":"Setup type","type":"select","section":"pre","options":["breakout","pullback","reversal","range","trend continuation"]},{"id":"confluence","label":"Confluence factors","type":"text","section":"pre","placeholder":"What supports this setup?"},{"id":"target_price","label":"Target price or zone","type":"text_short","section":"pre"},{"id":"stop_loss","label":"Stop loss level","type":"text_short","section":"pre"},{"id":"expected_hold","label":"Expected hold","type":"select","section":"pre","options":["hours","1 day","few days","week+"]},{"id":"risk_reward","label":"Risk:Reward","type":"text_short","section":"pre","placeholder":"1:3"},{"id":"followed_plan","label":"Followed plan?","type":"select","section":"post","options":["yes","partial","no"]},{"id":"lesson","label":"Lesson learned","type":"text","section":"post"}]'),
+
+('sys_dca_accumulator', NULL, 'DCA / Accumulator', 'dca_accumulator', 1,
+ '[{"id":"token_thesis","label":"Long-term thesis","type":"text","section":"pre"},{"id":"dca_step","label":"Which DCA step is this?","type":"text_short","section":"pre","placeholder":"1st / 2nd / 3rd"},{"id":"conviction_at_level","label":"Conviction at this level","type":"select","section":"pre","options":["1","2","3","4","5"]},{"id":"average_entry_so_far","label":"Average entry so far","type":"text_short","section":"pre"},{"id":"next_trigger","label":"Next DCA trigger (price / time / event)","type":"text","section":"pre"},{"id":"outcome_vs_thesis","label":"Outcome vs initial thesis","type":"text","section":"post","placeholder":"Fill when the position is fully closed"}]'),
+
+('sys_news_play', NULL, 'News Play', 'news_trader', 1,
+ '[{"id":"catalyst","label":"Catalyst / news item","type":"text","section":"pre"},{"id":"external_link_field","label":"Link to news/tweet (optional)","type":"text_short","section":"pre"},{"id":"why_reacts","label":"Why this token reacts to this news","type":"text","section":"pre"},{"id":"edge_timing","label":"Edge timing","type":"select","section":"pre","options":["early","on-time","late"]},{"id":"target_window","label":"Target — until when news plays out","type":"text_short","section":"pre"},{"id":"stop_if_disproven","label":"Stop if news disproven","type":"text_short","section":"pre"},{"id":"news_played_out","label":"Did news play out as expected?","type":"text","section":"post"}]');

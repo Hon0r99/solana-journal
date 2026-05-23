@@ -5,7 +5,11 @@ import type {
   PositionRow,
   SubscriptionType,
   SyncJobRow,
+  TagRow,
+  TemplateRow,
+  TradeNoteRow,
   TradeRow,
+  TradingStyle,
   UserRow,
 } from "./schema";
 
@@ -268,8 +272,10 @@ export async function updateTradeNote(
     .run();
 }
 
+// The batch insert sets only the core swap columns; the journal columns
+// (note_id/template_id/has_note) default at the DB level until the user writes a note.
 export async function insertTradesBatch(
-  rows: Omit<TradeRow, "id" | "created_at">[],
+  rows: Omit<TradeRow, "id" | "created_at" | "note_id" | "template_id" | "has_note">[],
 ): Promise<number> {
   if (rows.length === 0) return 0;
   const db = getDb();
@@ -315,10 +321,19 @@ export async function updateUserWallet(userId: string, wallet: string): Promise<
     .run();
 }
 
-// Wipe a user's synced data (used when switching wallets, before a fresh sync).
+// Wipe a user's synced data (used when switching wallets, before a fresh sync). Also drops
+// the structured notes attached to those trades (and their tag links) — done explicitly
+// rather than relying on FK cascades. Tags themselves (user-level) are kept.
 export async function clearUserTradesAndPositions(userId: string): Promise<void> {
   const db = getDb();
   await db.batch([
+    db
+      .prepare(
+        `DELETE FROM trade_note_tags
+         WHERE note_id IN (SELECT id FROM trade_notes WHERE user_id = ?)`,
+      )
+      .bind(userId),
+    db.prepare("DELETE FROM trade_notes WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM trades WHERE user_id = ?").bind(userId),
     db.prepare("DELETE FROM positions WHERE user_id = ?").bind(userId),
   ]);
@@ -424,4 +439,289 @@ export async function upsertSolPriceDaily(date: string, priceUsd: number): Promi
     )
     .bind(date, String(priceUsd))
     .run();
+}
+
+// --- onboarding / user preferences ---
+
+export async function setUserTradingStyle(
+  userId: string,
+  style: TradingStyle,
+): Promise<void> {
+  await getDb()
+    .prepare("UPDATE users SET trading_style = ?, updated_at = ? WHERE id = ?")
+    .bind(style, new Date().toISOString(), userId)
+    .run();
+}
+
+export async function completeOnboarding(userId: string): Promise<void> {
+  const now = new Date().toISOString();
+  await getDb()
+    .prepare(
+      "UPDATE users SET onboarding_completed_at = ?, updated_at = ? WHERE id = ?",
+    )
+    .bind(now, now, userId)
+    .run();
+}
+
+// --- templates ---
+
+// All templates the user can use: their own + the system ones (system first, then by name).
+export async function getTemplatesForUser(userId: string): Promise<TemplateRow[]> {
+  const { results } = await getDb()
+    .prepare(
+      `SELECT * FROM templates WHERE user_id = ? OR is_system = 1
+       ORDER BY is_system DESC, name ASC`,
+    )
+    .bind(userId)
+    .all<TemplateRow>();
+  return results;
+}
+
+// A template visible to the user (system or owned). Used for rendering + edit guards.
+export async function getTemplateForUser(
+  id: string,
+  userId: string,
+): Promise<TemplateRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM templates WHERE id = ? AND (user_id = ? OR is_system = 1)")
+    .bind(id, userId)
+    .first<TemplateRow>();
+}
+
+export interface CreateTemplateInput {
+  id: string;
+  userId: string;
+  name: string;
+  tradingStyle: TradingStyle | null;
+  fields: string; // JSON
+}
+
+export async function createTemplate(input: CreateTemplateInput): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO templates (id, user_id, name, trading_style, is_system, fields)
+       VALUES (?, ?, ?, ?, 0, ?)`,
+    )
+    .bind(input.id, input.userId, input.name, input.tradingStyle, input.fields)
+    .run();
+}
+
+// Update a user-owned template only (system templates are immutable — the WHERE blocks them).
+export async function updateTemplate(
+  id: string,
+  userId: string,
+  name: string,
+  tradingStyle: TradingStyle | null,
+  fields: string,
+): Promise<void> {
+  await getDb()
+    .prepare(
+      `UPDATE templates SET name = ?, trading_style = ?, fields = ?, updated_at = ?
+       WHERE id = ? AND user_id = ? AND is_system = 0`,
+    )
+    .bind(name, tradingStyle, fields, new Date().toISOString(), id, userId)
+    .run();
+}
+
+// Delete a user-owned template; detach it from any notes/trades that referenced it (set
+// null) rather than deleting those. System templates can't be deleted (the WHERE blocks it).
+export async function deleteTemplate(id: string, userId: string): Promise<void> {
+  const db = getDb();
+  await db.batch([
+    db
+      .prepare("UPDATE trade_notes SET template_id = NULL WHERE template_id = ? AND user_id = ?")
+      .bind(id, userId),
+    db
+      .prepare("UPDATE trades SET template_id = NULL WHERE template_id = ? AND user_id = ?")
+      .bind(id, userId),
+    db
+      .prepare("DELETE FROM templates WHERE id = ? AND user_id = ? AND is_system = 0")
+      .bind(id, userId),
+  ]);
+}
+
+// --- trade notes ---
+
+export async function getNoteByTradeId(
+  tradeId: string,
+  userId: string,
+): Promise<TradeNoteRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM trade_notes WHERE trade_id = ? AND user_id = ?")
+    .bind(tradeId, userId)
+    .first<TradeNoteRow>();
+}
+
+export async function getNotesByUser(userId: string): Promise<TradeNoteRow[]> {
+  const { results } = await getDb()
+    .prepare("SELECT * FROM trade_notes WHERE user_id = ? ORDER BY created_at ASC")
+    .bind(userId)
+    .all<TradeNoteRow>();
+  return results;
+}
+
+export interface UpsertTradeNoteInput {
+  userId: string;
+  tradeId: string;
+  templateId: string | null;
+  preTradeData: string; // JSON object keyed by field id
+  postTradeData: string; // JSON object keyed by field id
+  externalLink: string | null;
+  screenshotUrl: string | null;
+}
+
+// Insert or update the (single) note for a trade, then sync the denormalized pointers on
+// the trade row. Returns the note id. Ownership is enforced via user_id in both writes.
+export async function upsertTradeNote(input: UpsertTradeNoteInput): Promise<string> {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const candidateId = newId();
+  const row = await db
+    .prepare(
+      `INSERT INTO trade_notes
+         (id, user_id, trade_id, template_id, pre_trade_data, post_trade_data,
+          external_link, screenshot_url, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (trade_id) DO UPDATE SET
+         template_id = excluded.template_id,
+         pre_trade_data = excluded.pre_trade_data,
+         post_trade_data = excluded.post_trade_data,
+         external_link = excluded.external_link,
+         screenshot_url = excluded.screenshot_url,
+         updated_at = excluded.updated_at
+       RETURNING id`,
+    )
+    .bind(
+      candidateId,
+      input.userId,
+      input.tradeId,
+      input.templateId,
+      input.preTradeData,
+      input.postTradeData,
+      input.externalLink,
+      input.screenshotUrl,
+      now,
+    )
+    .first<{ id: string }>();
+  const noteId = row?.id ?? candidateId;
+  await db
+    .prepare(
+      "UPDATE trades SET note_id = ?, template_id = ?, has_note = 1 WHERE id = ? AND user_id = ?",
+    )
+    .bind(noteId, input.templateId, input.tradeId, input.userId)
+    .run();
+  return noteId;
+}
+
+// Delete a trade's note (and its tag links), and clear the trade's denormalized pointers.
+export async function deleteTradeNote(tradeId: string, userId: string): Promise<void> {
+  const db = getDb();
+  await db.batch([
+    db
+      .prepare(
+        `DELETE FROM trade_note_tags
+         WHERE note_id IN (SELECT id FROM trade_notes WHERE trade_id = ? AND user_id = ?)`,
+      )
+      .bind(tradeId, userId),
+    db
+      .prepare("DELETE FROM trade_notes WHERE trade_id = ? AND user_id = ?")
+      .bind(tradeId, userId),
+    db
+      .prepare("UPDATE trades SET note_id = NULL, has_note = 0 WHERE id = ? AND user_id = ?")
+      .bind(tradeId, userId),
+  ]);
+}
+
+// --- tags ---
+
+export async function getTagsByUser(userId: string): Promise<TagRow[]> {
+  const { results } = await getDb()
+    .prepare("SELECT * FROM tags WHERE user_id = ? ORDER BY name ASC")
+    .bind(userId)
+    .all<TagRow>();
+  return results;
+}
+
+export interface CreateTagInput {
+  id: string;
+  userId: string;
+  name: string;
+  color?: string | null;
+  isSystemSuggested?: boolean;
+}
+
+// Create a tag; no-op if the user already has one with that name (UNIQUE(user_id, name)).
+export async function createTag(input: CreateTagInput): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT OR IGNORE INTO tags (id, user_id, name, color, is_system_suggested)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      input.id,
+      input.userId,
+      input.name,
+      input.color ?? null,
+      input.isSystemSuggested ? 1 : 0,
+    )
+    .run();
+}
+
+// Seed the per-user system-suggested tags on onboarding (idempotent).
+export async function ensureSystemSuggestedTags(
+  userId: string,
+  names: readonly string[],
+): Promise<void> {
+  if (names.length === 0) return;
+  const db = getDb();
+  const stmt = db.prepare(
+    `INSERT OR IGNORE INTO tags (id, user_id, name, is_system_suggested) VALUES (?, ?, ?, 1)`,
+  );
+  await db.batch(names.map((name) => stmt.bind(newId(), userId, name)));
+}
+
+export async function getTagsForNote(noteId: string): Promise<TagRow[]> {
+  const { results } = await getDb()
+    .prepare(
+      `SELECT t.* FROM tags t
+       JOIN trade_note_tags tnt ON tnt.tag_id = t.id
+       WHERE tnt.note_id = ? ORDER BY t.name ASC`,
+    )
+    .bind(noteId)
+    .all<TagRow>();
+  return results;
+}
+
+// Replace a note's tag set with exactly the given tag ids (all belonging to the user).
+export async function setNoteTags(noteId: string, tagIds: string[]): Promise<void> {
+  const db = getDb();
+  const statements: D1PreparedStatement[] = [
+    db.prepare("DELETE FROM trade_note_tags WHERE note_id = ?").bind(noteId),
+  ];
+  const insert = db.prepare(
+    "INSERT OR IGNORE INTO trade_note_tags (note_id, tag_id) VALUES (?, ?)",
+  );
+  for (const tagId of tagIds) statements.push(insert.bind(noteId, tagId));
+  await db.batch(statements);
+}
+
+export interface NoteTagLink {
+  note_id: string;
+  tag_id: string;
+  name: string;
+  color: string | null;
+}
+
+// All note→tag links for a user (for building per-trade tag chips and tag analytics).
+export async function getNoteTagsForUser(userId: string): Promise<NoteTagLink[]> {
+  const { results } = await getDb()
+    .prepare(
+      `SELECT tnt.note_id, t.id AS tag_id, t.name, t.color
+       FROM trade_note_tags tnt
+       JOIN tags t ON t.id = tnt.tag_id
+       WHERE t.user_id = ?`,
+    )
+    .bind(userId)
+    .all<NoteTagLink>();
+  return results;
 }

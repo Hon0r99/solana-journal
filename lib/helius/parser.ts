@@ -6,8 +6,12 @@ import type {
   HeliusTransaction,
 } from "./types";
 
-// A trade ready to insert (caller adds id/user_id/note/created_at).
-export type ParsedTrade = Omit<TradeRow, "id" | "user_id" | "note" | "created_at">;
+// A trade ready to insert. The caller adds id/user_id/created_at and the journal columns
+// (note/note_id/template_id/has_note), which default to empty until the user writes a note.
+export type ParsedTrade = Omit<
+  TradeRow,
+  "id" | "user_id" | "note" | "note_id" | "template_id" | "has_note" | "created_at"
+>;
 
 interface Side {
   mint: string;

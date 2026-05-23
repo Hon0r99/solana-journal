@@ -4,6 +4,12 @@
 
 export type SubscriptionStatus = "trial" | "active" | "cancelled" | "expired";
 export type SubscriptionType = "monthly" | "lifetime";
+export type TradingStyle =
+  | "memecoin_sniper"
+  | "swing_trader"
+  | "dca_accumulator"
+  | "news_trader"
+  | "mixed";
 // Normalized DEX label. Known values get autocomplete; any source string is allowed
 // (the `dex` column dropped its CHECK in migration 0004 to support all DEXes).
 export type Dex =
@@ -25,6 +31,8 @@ export interface UserRow {
   stripe_customer_id: string | null;
   trial_ends_at: string;
   subscription_ends_at: string | null;
+  trading_style: TradingStyle | null;
+  onboarding_completed_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -63,7 +71,13 @@ export interface TradeRow {
   token_out_decimals: number;
   sol_price_usd_at_time: string | null;
   raw_data: string | null;
+  // Legacy free-text note from the tracker MVP. Superseded by trade_notes (structured),
+  // kept for backward compatibility. New writes go through trade_notes.
   note: string | null;
+  // Journal pivot (denormalized pointers; the structured note lives in trade_notes).
+  note_id: string | null;
+  template_id: string | null;
+  has_note: number; // SQLite boolean: 0 | 1
   created_at: string;
 }
 
@@ -87,4 +101,44 @@ export interface SyncJobRow {
   last_signature: string | null;
   last_synced_at: string | null;
   status: SyncStatus;
+}
+
+// --- journal ---
+
+export interface TemplateRow {
+  id: string;
+  user_id: string | null; // null = system template
+  name: string;
+  trading_style: TradingStyle | null;
+  is_system: number; // SQLite boolean: 0 | 1
+  fields: string; // JSON array of TemplateField (see lib/notes/fields.ts)
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TradeNoteRow {
+  id: string;
+  user_id: string;
+  trade_id: string;
+  template_id: string | null;
+  pre_trade_data: string; // JSON object keyed by field id
+  post_trade_data: string; // JSON object keyed by field id
+  screenshot_url: string | null;
+  external_link: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TagRow {
+  id: string;
+  user_id: string;
+  name: string;
+  color: string | null;
+  is_system_suggested: number; // SQLite boolean: 0 | 1
+  created_at: string;
+}
+
+export interface TradeNoteTagRow {
+  note_id: string;
+  tag_id: string;
 }
