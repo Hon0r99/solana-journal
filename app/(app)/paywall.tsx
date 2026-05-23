@@ -1,4 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { UserRow } from "@/lib/db/schema";
 
 function buildLink(base: string | undefined, user: UserRow): string | null {
@@ -23,8 +26,8 @@ export function Paywall({ user }: { user: UserRow }) {
 
   return (
     <div className="mx-auto max-w-2xl py-12 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Your trial has ended</h1>
-      <p className="mt-3 text-sm text-muted-foreground">
+      <h1 className="text-h1">Your trial has ended</h1>
+      <p className="mt-3 text-body text-muted-foreground">
         Subscribe to keep your trading journal. Cancel anytime.
       </p>
 
@@ -32,28 +35,22 @@ export function Paywall({ user }: { user: UserRow }) {
         {plans.map((plan) => {
           const href = links[plan.key];
           return (
-            <div
-              key={plan.key}
-              className="rounded-lg border border-border bg-card p-6 text-card-foreground"
-            >
-              <h2 className="text-sm font-medium text-muted-foreground">{plan.name}</h2>
+            <Card key={plan.key} className="p-6">
+              <h2 className="text-caption text-muted-foreground">{plan.name}</h2>
               <div className="mt-2 flex items-baseline gap-1">
-                <span className="text-3xl font-semibold">{plan.price}</span>
-                <span className="text-sm text-muted-foreground">{plan.cadence}</span>
+                <span className="text-h1 tabular-nums">{plan.price}</span>
+                <span className="text-body-sm text-muted-foreground">{plan.cadence}</span>
               </div>
               {href ? (
-                <a
-                  href={href}
-                  className="mt-6 inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
-                >
+                <a href={href} className={cn(buttonVariants({ size: "default" }), "mt-6 w-full")}>
                   Subscribe
                 </a>
               ) : (
-                <p className="mt-6 text-xs text-muted-foreground">
+                <p className="mt-6 text-caption text-muted-foreground">
                   Checkout link not configured yet.
                 </p>
               )}
-            </div>
+            </Card>
           );
         })}
       </div>

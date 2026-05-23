@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, JetBrains_Mono } from "next/font/google";
+import { Toaster } from "sonner";
 import { PostHogProvider } from "@/components/shared/posthog-provider";
 import "./globals.css";
 
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body className="min-h-screen font-sans antialiased">
         <PostHogProvider />
         {children}
+        <Toaster position="bottom-right" toastOptions={{ className: "font-sans" }} />
       </body>
     </html>
   );
