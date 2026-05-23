@@ -20,10 +20,13 @@ import { NoteForm, type TemplateOption } from "@/components/templates/note-form"
 
 export default async function TradeNotePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ template?: string }>;
 }) {
   const { id } = await params;
+  const { template: templateParam } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/start");
 
@@ -50,8 +53,12 @@ export default async function TradeNotePage({
     fields: parseTemplateFields(t.fields),
   }));
 
+  // Existing note's template wins; otherwise honor a launcher's ?template; else style default.
+  const paramTemplate = templates.some((t) => t.id === templateParam)
+    ? (templateParam ?? null)
+    : null;
   const initialTemplateId =
-    note?.template_id ?? defaultTemplateIdForStyle(user.trading_style);
+    note?.template_id ?? paramTemplate ?? defaultTemplateIdForStyle(user.trading_style);
 
   const headerRows: { label: string; value: ReactNode }[] = [
     { label: "When", value: new Date(trade.block_time).toUTCString() },

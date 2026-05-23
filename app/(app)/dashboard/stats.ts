@@ -1,66 +1,47 @@
 import type { TradeRow } from "@/lib/db/schema";
 import { aggregateRealizedSells } from "@/lib/pnl/aggregator";
-import type { PnlChartPoint } from "@/components/dashboard/pnl-chart";
 
-const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
-export interface BestWorst {
-  symbol: string | null;
-  mint: string;
-  pnlUsd: number;
+export interface WeekStats {
+  pnlThisWeek: number;
+  pnlLastWeek: number;
+  tradesThisWeek: number;
+  journaledThisWeek: number;
 }
 
-export interface DashboardStats {
-  totalRealizedUsd: number;
-  totalRealizedSol: number;
-  winRate: number; // 0..1
-  wins: number;
-  sellCount: number;
-  totalTrades: number;
-  best: BestWorst | null;
-  worst: BestWorst | null;
-  series: PnlChartPoint[];
+// Start of the current week (Monday 00:00 UTC).
+function startOfWeekUtc(now: Date): number {
+  const daysSinceMonday = (now.getUTCDay() + 6) % 7; // Sun=0 → 6, Mon=1 → 0
+  return Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate() - daysSinceMonday,
+  );
 }
 
-export function computeDashboardStats(trades: TradeRow[]): DashboardStats {
-  const sells = aggregateRealizedSells(trades);
+// This-week-focused dashboard stats: realized P/L this week vs last, trade count, and how
+// many of this week's trades have a reflection (the north-star journaling rate).
+export function computeWeekStats(trades: TradeRow[], now = new Date()): WeekStats {
+  const thisWeekStart = startOfWeekUtc(now);
+  const lastWeekStart = thisWeekStart - WEEK_MS;
 
-  const totalRealizedUsd = sells.reduce((sum, s) => sum + s.pnlUsd, 0);
-  const totalRealizedSol = sells.reduce((sum, s) => sum + s.pnlSol, 0);
-  const wins = sells.filter((s) => s.pnlUsd > 0).length;
-  const winRate = sells.length ? wins / sells.length : 0;
-
-  let best: BestWorst | null = null;
-  let worst: BestWorst | null = null;
-  for (const s of sells) {
-    if (!best || s.pnlUsd > best.pnlUsd) best = { symbol: s.symbol, mint: s.mint, pnlUsd: s.pnlUsd };
-    if (!worst || s.pnlUsd < worst.pnlUsd) worst = { symbol: s.symbol, mint: s.mint, pnlUsd: s.pnlUsd };
+  let pnlThisWeek = 0;
+  let pnlLastWeek = 0;
+  for (const sell of aggregateRealizedSells(trades)) {
+    const t = new Date(sell.timestamp).getTime();
+    if (t >= thisWeekStart) pnlThisWeek += sell.pnlUsd;
+    else if (t >= lastWeekStart) pnlLastWeek += sell.pnlUsd;
   }
 
-  // Cumulative realized PnL by day over the last 90 days.
-  const cutoff = Date.now() - NINETY_DAYS_MS;
-  const byDay = new Map<string, number>();
-  for (const s of sells) {
-    if (new Date(s.timestamp).getTime() < cutoff) continue;
-    const day = s.timestamp.slice(0, 10);
-    byDay.set(day, (byDay.get(day) ?? 0) + s.pnlUsd);
+  let tradesThisWeek = 0;
+  let journaledThisWeek = 0;
+  for (const trade of trades) {
+    if (new Date(trade.block_time).getTime() >= thisWeekStart) {
+      tradesThisWeek++;
+      if (trade.has_note === 1) journaledThisWeek++;
+    }
   }
-  const days = [...byDay.keys()].sort();
-  let cumulative = 0;
-  const series: PnlChartPoint[] = days.map((date) => {
-    cumulative += byDay.get(date) ?? 0;
-    return { date, value: cumulative };
-  });
 
-  return {
-    totalRealizedUsd,
-    totalRealizedSol,
-    winRate,
-    wins,
-    sellCount: sells.length,
-    totalTrades: trades.length,
-    best,
-    worst,
-    series,
-  };
+  return { pnlThisWeek, pnlLastWeek, tradesThisWeek, journaledThisWeek };
 }
