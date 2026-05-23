@@ -470,6 +470,21 @@ export async function getTemplatesForUser(userId: string): Promise<TemplateRow[]
   return results;
 }
 
+// How many of the user's notes use each template (for the /templates list).
+export async function getTemplateUsageCounts(
+  userId: string,
+): Promise<Map<string, number>> {
+  const { results } = await getDb()
+    .prepare(
+      `SELECT template_id, COUNT(*) AS c FROM trade_notes
+       WHERE user_id = ? AND template_id IS NOT NULL
+       GROUP BY template_id`,
+    )
+    .bind(userId)
+    .all<{ template_id: string; c: number }>();
+  return new Map(results.map((r) => [r.template_id, r.c]));
+}
+
 // A template visible to the user (system or owned). Used for rendering + edit guards.
 export async function getTemplateForUser(
   id: string,
