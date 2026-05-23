@@ -356,3 +356,26 @@ tokens. Pin TypeScript to `^5.9` (not the freshly-released v6).
 TypeScript 6.0 shipped after Next 15.5 and broke CSS side-effect import typechecking; 5.x
 is the version Next 15 officially supports.
 **Consequences:** revisit the TS pin once Next has a release that officially supports v6.
+
+## 2026-05-23 — Chunked, client-driven wallet sync (Cloudflare free-plan limits)
+
+**Context:** the one-shot `syncWallet` (fetch all Helius pages → parse → enrich → insert →
+re-read all trades → aggregate positions, in a single request) worked locally (Node) but
+503'd on prod with "Worker exceeded CPU time limit". Cloudflare's **free plan** caps each
+request at **10ms CPU** and **50 subrequests**. Measurement on prod showed pure parse and
+pure FIFO aggregation of all 2512 trades each fit in one request — the killers were the
+*cumulative* pipeline CPU (esp. re-reading trades with the huge `raw_data` column) plus the
+~30 Helius pages + per-date CoinGecko + Jupiter calls exceeding 50 subrequests. Paid plan
+($5/mo, raises limits) was declined.
+**Decision:** sync one Helius page per request (`syncStep`), resumable via a new
+`sync_jobs.cursor` (migration 0016), driven from the browser by `BackfillRunner` (in the
+(app) layout) which loops `POST /api/sync/step` until done, then calls `POST /api/sync/aggregate`
+once. Positions aggregation is its own request and reads trades **without** `raw_data`
+(`getTradesForAggregation`). Initial window cut 30→7 days (extendable to 6mo via
+`loadMoreHistory`, which now grows the window + resets the cursor). `/api/sync` = light
+incremental `refreshRecent`; cron advances each wallet one page/refresh, bounded per run.
+**Why:** keeps every request within 10ms CPU / 50 subrequests on the free plan; no paid tier.
+**Consequences:** initial backfill of active wallets takes many small requests (shown via a
+progress toast) and only progresses while the app is open or via the daily cron; positions
+populate slightly after trades. `raw_data` is still stored (used by the trade-detail debug
+view) but never read in bulk paths.
