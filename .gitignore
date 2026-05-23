@@ -30,3 +30,6 @@ next-env.d.ts
 .DS_Store
 *.log
 *.pem
+
+# local-only generated demo seed (regenerate with `node scripts/seed-demo.mjs`)
+/scripts/seed-demo.sql

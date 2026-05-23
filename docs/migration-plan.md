@@ -196,3 +196,37 @@ test there.
 Helius client + parser, CoinGecko price cache, Jupiter token resolution, FIFO engine +
 aggregator, magic-link auth + sessions, Stripe webhook verification, the `positions`/
 `sync_jobs`/cache tables. Touch these only where the date-bounded sync requires it.
+
+---
+
+## Phase 12 — Landing page build
+
+> Status: in progress (2026-05-23). Full spec in `docs/landing-spec.md`.
+
+The current `(marketing)/page.tsx` is a bare hero. Phase 12 replaces it with a full marketing
+page that explains the product, differentiates from trackers/terminals, addresses
+skepticism, and converts visitors into trial users. This is marketing UI only — no schema,
+API, or data-model changes.
+
+**Scope (one section at a time, screenshot + review after each):**
+
+1. Hero refinement — two-column, refined subhead, primary/secondary CTA, product screenshot,
+   subtle background treatment.
+2. Problem / positioning — three-column "tracker vs dashboard vs journal".
+3. How it works — 3 steps with real screenshots.
+4. Features — alternating image/text rows (4–5 features) with real screenshots.
+5. Who this is for / isn't — two-column qualify/disqualify list.
+6. Pricing — monthly + annual cards (annual recommended), matching Stripe links.
+7. FAQ — accordion, collapsed by default.
+8. Final CTA.
+9. Footer — brand / product / connect columns (placeholder social + legal links).
+
+**Constraints:**
+- Single light theme (no dark mode on the landing); page bg `bg-white`, sections alternate
+  white / `bg-zinc-50`. Indigo (`--brand`) used sparingly.
+- Reuses existing design tokens and `components/ui` primitives — no new runtime deps without
+  flagging. Accordion can be hand-rolled (`<details>`) or Radix if a dep is approved.
+- All imagery uses real product screenshots from the running app, served via Next `<Image>`
+  from `public/` (new directory). Hero image preloaded; below-fold images lazy-loaded.
+- Mobile-first responsive for every section. Target Lighthouse mobile ≥ 90.
+- Follows `docs/design-system.md` invariants and `docs/landing-spec.md` "What NOT to include".

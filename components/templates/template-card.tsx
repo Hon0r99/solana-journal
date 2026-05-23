@@ -39,8 +39,12 @@ export function TemplateCard({
       className="group flex min-h-[7rem] flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-h3 text-foreground">{name}</h3>
-        {system ? <Badge variant="neutral">System</Badge> : null}
+        <h3 className="min-w-0 text-h3 text-foreground">{name}</h3>
+        {system ? (
+          <Badge variant="neutral" className="shrink-0">
+            System
+          </Badge>
+        ) : null}
       </div>
       {description ? (
         <p className="mt-1 line-clamp-2 text-caption text-muted-foreground">{description}</p>
