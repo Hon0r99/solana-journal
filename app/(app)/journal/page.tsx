@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Filter, Inbox, NotebookPen, X } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getNoteTagsForUser,
@@ -10,13 +12,43 @@ import {
 } from "@/lib/db/queries";
 import { HISTORY_MAX_DAYS } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
-import { DayGroup } from "@/components/journal/day-group";
+import { EmptyState } from "@/components/ui/empty-state";
+import { DayHeader } from "@/components/journal/day-header";
+import { TradeRow } from "@/components/journal/trade-row";
 import { FilterBar } from "@/components/journal/filter-bar";
-import { buildJournal, type JournalFilters } from "./journal-data";
+import { buildJournal, type JournalDay, type JournalFilters } from "./journal-data";
 import { loadMoreHistory } from "./actions";
 
 function first(value: string | string[] | undefined): string {
   return (Array.isArray(value) ? value[0] : value) ?? "";
+}
+
+const weekFmt = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+// Monday (UTC) of the week a YYYY-MM-DD date falls in.
+function weekStart(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  const daysSinceMonday = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - daysSinceMonday * 86_400_000).toISOString().slice(0, 10);
+}
+
+function weekLabel(monday: string): string {
+  const start = new Date(`${monday}T00:00:00Z`);
+  const end = new Date(start.getTime() + 6 * 86_400_000);
+  return `Week of ${weekFmt.format(start)} – ${weekFmt.format(end)}`;
+}
+
+function queryWithout(filters: JournalFilters, omit: keyof JournalFilters): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(filters)) {
+    if (v && k !== omit) p.set(k, v);
+  }
+  const s = p.toString();
+  return s ? `/journal?${s}` : "/journal";
 }
 
 export default async function JournalPage({
@@ -59,9 +91,39 @@ export default async function JournalPage({
   );
   const canLoadMore = (syncJob?.window_days ?? 30) < HISTORY_MAX_DAYS;
 
+  // Active filters as removable chips (each link drops just that one filter).
+  const chips: { key: keyof JournalFilters; label: string }[] = [];
+  if (filters.tag) chips.push({ key: "tag", label: `Tag: #${filters.tag}` });
+  if (filters.template)
+    chips.push({
+      key: "template",
+      label: `Template: ${templateNameById.get(filters.template) ?? filters.template}`,
+    });
+  if (filters.journaled)
+    chips.push({
+      key: "journaled",
+      label: filters.journaled === "true" ? "Journaled" : "Needs reflection",
+    });
+  if (filters.pnl)
+    chips.push({ key: "pnl", label: filters.pnl === "positive" ? "Profit" : "Loss" });
+
+  // Group days into weeks (days are already sorted newest-first).
+  const weeks: { start: string; days: JournalDay[] }[] = [];
+  for (const day of days) {
+    const ws = weekStart(day.date);
+    const last = weeks[weeks.length - 1];
+    if (last && last.start === ws) last.days.push(day);
+    else weeks.push({ start: ws, days: [day] });
+  }
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Journal</h1>
+      <div>
+        <h1 className="text-h1">Journal</h1>
+        <p className="mt-1 text-caption text-muted-foreground">
+          Your trading history, day by day.
+        </p>
+      </div>
 
       <FilterBar
         filters={filters}
@@ -69,18 +131,71 @@ export default async function JournalPage({
         templates={templateRows.map((t) => ({ id: t.id, name: t.name }))}
       />
 
+      {chips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {chips.map((chip) => (
+            <Link
+              key={chip.key}
+              href={queryWithout(filters, chip.key)}
+              className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {chip.label}
+              <X className="h-3 w-3" />
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
       {days.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {trades.length === 0
-            ? "No trades yet. Your journal is ready when you make your first trade."
-            : filtersActive
-              ? "No trades match these filters."
-              : "No trades in the loaded window."}
-        </p>
+        trades.length === 0 ? (
+          <EmptyState
+            icon={NotebookPen}
+            title="No trades yet"
+            description="Your journal is ready when you make your first trade. We import on-chain swaps automatically."
+          />
+        ) : filtersActive ? (
+          <EmptyState
+            icon={Filter}
+            title="No trades match these filters"
+            description="Try loosening or clearing your filters."
+            action={
+              <Link href="/journal">
+                <Button variant="outline" size="sm">
+                  Clear all filters
+                </Button>
+              </Link>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={Inbox}
+            title="No trades in the loaded window"
+            description="Load more history below to see older trades."
+          />
+        )
       ) : (
-        <div className="space-y-4">
-          {days.map((day) => (
-            <DayGroup key={day.date} day={day} />
+        <div className="space-y-10">
+          {weeks.map((week) => (
+            <div key={week.start} className="space-y-4">
+              <p className="text-caption text-muted-foreground/70">{weekLabel(week.start)}</p>
+              <div className="space-y-6">
+                {week.days.map((day) => (
+                  <div key={day.date}>
+                    <DayHeader
+                      date={day.date}
+                      journaledCount={day.journaledCount}
+                      tradeCount={day.tradeCount}
+                      pnlUsd={day.pnlUsd}
+                    />
+                    <div className="divide-y divide-border border-l border-border/60">
+                      {day.trades.map((trade) => (
+                        <TradeRow key={trade.id} trade={trade} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -89,11 +204,11 @@ export default async function JournalPage({
         {canLoadMore ? (
           <form action={loadMoreHistory}>
             <Button type="submit" variant="outline" size="sm">
-              Load 30 more days
+              Load 30 more days of history
             </Button>
           </form>
         ) : (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-caption text-muted-foreground">
             History limited to 6 months — journals are forward-looking tools.
           </p>
         )}
