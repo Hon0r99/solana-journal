@@ -11,7 +11,6 @@ import {
   setUserTradingStyle,
   updateUserWallet,
 } from "@/lib/db/queries";
-import { syncWallet } from "@/lib/sync/sync-wallet";
 import { solanaAddressSchema } from "@/lib/validation";
 import type { TradingStyle } from "@/lib/db/schema";
 
@@ -53,9 +52,7 @@ export async function updateWallet(
   await updateUserWallet(user.id, wallet);
   await clearUserTradesAndPositions(user.id);
   await deleteSyncJob(user.wallet_address);
-
-  const { ctx } = getCloudflareContext();
-  ctx.waitUntil(syncWallet(user.id, wallet).catch(() => {}));
+  // New wallet has no sync job → the (app) layout's BackfillRunner starts a fresh chunked sync.
 
   revalidatePath("/settings");
   revalidatePath("/dashboard");

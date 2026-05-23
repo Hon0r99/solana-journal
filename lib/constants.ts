@@ -22,10 +22,11 @@ export const QUOTE_MINTS: ReadonlySet<string> = new Set([
   MINTS.USDT,
 ]);
 
-// History scope (journal pivot): initial sync covers 30 days; the user can extend in 30-day
+// History scope (journal pivot): initial sync covers 7 days; the user can extend in 30-day
 // steps up to a 6-month cap. A journal is forward-looking — history beyond 6 months is not
-// offered. See docs/decisions.md.
-export const HISTORY_INITIAL_DAYS = 30;
+// offered. Initial window kept small so the chunked free-tier backfill finishes quickly.
+// See docs/decisions.md.
+export const HISTORY_INITIAL_DAYS = 7;
 export const HISTORY_STEP_DAYS = 30;
 export const HISTORY_MAX_DAYS = 180;
 

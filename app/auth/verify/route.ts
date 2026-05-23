@@ -1,9 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { verifyMagicLink } from "@/lib/auth/magic-link";
-import { getSyncJob, getUserByEmail } from "@/lib/db/queries";
+import { getUserByEmail } from "@/lib/db/queries";
 import { createSession } from "@/lib/auth/session";
-import { syncWallet } from "@/lib/sync/sync-wallet";
 
 // GET /auth/verify?token=... — validate the magic link, create a session, redirect.
 export async function GET(req: NextRequest): Promise<Response> {
@@ -24,12 +22,8 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   await createSession(user.id);
 
-  // Kick off the initial sync in the background on first login (or after a failure).
-  const job = await getSyncJob(user.wallet_address);
-  if (!job || (job.status !== "completed" && job.status !== "syncing")) {
-    const { ctx } = getCloudflareContext();
-    ctx.waitUntil(syncWallet(user.id, user.wallet_address).catch(() => {}));
-  }
-
+  // The initial sync runs as a client-driven chunked backfill once the user is in the app
+  // (see BackfillRunner in the (app) layout) — this keeps each request within the free-plan
+  // CPU / subrequest limits instead of doing one giant sync here.
   return NextResponse.redirect(new URL("/dashboard", req.url));
 }

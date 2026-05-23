@@ -243,14 +243,41 @@ export async function completeSyncJob(
   windowDays: number,
 ): Promise<void> {
   // window_days only ever grows — a routine recent sync must not shrink a loaded window.
+  // cursor is cleared: backfill is done, nothing more to page through.
   await getDb()
     .prepare(
       `UPDATE sync_jobs
        SET status = 'completed', last_signature = ?, last_synced_at = ?,
-           window_days = MAX(window_days, ?)
+           window_days = MAX(window_days, ?), cursor = NULL
        WHERE wallet_address = ?`,
     )
     .bind(lastSignature, lastSyncedAt, windowDays, wallet)
+    .run();
+}
+
+// Mark a backfill in progress and store the pagination cursor for the NEXT page (the `before`
+// signature). Upserts so the first step creates the job. cursor = NULL means "start from the top".
+export async function advanceSyncJob(wallet: string, cursor: string | null): Promise<void> {
+  await getDb()
+    .prepare(
+      `INSERT INTO sync_jobs (id, wallet_address, status, cursor)
+       VALUES (?, ?, 'syncing', ?)
+       ON CONFLICT (wallet_address) DO UPDATE SET status = 'syncing', cursor = excluded.cursor`,
+    )
+    .bind(newId(), wallet, cursor)
+    .run();
+}
+
+// Grow the synced window and restart the backfill from the top so the client re-pages through
+// the new, larger range (older pages are cached, so re-walking is cheap). window_days only grows.
+export async function extendSyncWindow(wallet: string, windowDays: number): Promise<void> {
+  await getDb()
+    .prepare(
+      `UPDATE sync_jobs
+       SET window_days = MAX(window_days, ?), status = 'pending', cursor = NULL
+       WHERE wallet_address = ?`,
+    )
+    .bind(windowDays, wallet)
     .run();
 }
 
@@ -266,6 +293,23 @@ export async function failSyncJob(wallet: string): Promise<void> {
 export async function getTradesByUser(userId: string): Promise<TradeRow[]> {
   const { results } = await getDb()
     .prepare("SELECT * FROM trades WHERE user_id = ? ORDER BY block_time ASC")
+    .bind(userId)
+    .all<TradeRow>();
+  return results;
+}
+
+// Like getTradesByUser but omits the heavy `raw_data` column. FIFO aggregation over all
+// trades only needs the swap fields; skipping raw_data keeps CPU/memory within the worker
+// budget for large wallets. raw_data is left undefined on the returned rows.
+export async function getTradesForAggregation(userId: string): Promise<TradeRow[]> {
+  const { results } = await getDb()
+    .prepare(
+      `SELECT id, user_id, wallet_address, transaction_signature, block_time, dex,
+              token_in_mint, token_in_symbol, token_in_amount, token_in_decimals,
+              token_out_mint, token_out_symbol, token_out_amount, token_out_decimals,
+              sol_price_usd_at_time, note, note_id, template_id, has_note, created_at
+       FROM trades WHERE user_id = ? ORDER BY block_time ASC`,
+    )
     .bind(userId)
     .all<TradeRow>();
   return results;

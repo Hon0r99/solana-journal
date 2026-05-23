@@ -2,10 +2,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getSyncJob } from "@/lib/db/queries";
 import { hasActiveAccess } from "@/lib/subscription";
 import { AppNav } from "@/components/shared/app-nav";
 import { MobileNav } from "@/components/shared/mobile-nav";
 import { UserMenu } from "@/components/shared/user-menu";
+import { BackfillRunner } from "@/components/shared/backfill-runner";
 import { Paywall } from "./paywall";
 
 // Authenticated, per-user pages — never statically prerendered.
@@ -18,6 +20,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   // route lives outside this group, so this redirect can't loop).
   if (!user.onboarding_completed_at) redirect("/onboarding");
   const gated = !hasActiveAccess(user);
+  // Run the chunked initial backfill client-side until the wallet's first sync completes.
+  const syncJob = await getSyncJob(user.wallet_address);
+  const needsBackfill = !gated && (!syncJob || syncJob.status !== "completed");
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -36,6 +41,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         {gated ? <Paywall user={user} /> : children}
       </main>
       <MobileNav />
+      <BackfillRunner active={needsBackfill} />
     </div>
   );
 }
