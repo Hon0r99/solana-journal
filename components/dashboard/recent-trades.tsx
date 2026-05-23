@@ -18,7 +18,7 @@ export function RecentTrades({ trades }: { trades: TradeRow[] }) {
           {trades.map((t) => (
             <li key={t.id}>
               <Link
-                href={`/trades/${t.id}`}
+                href={`/trade/${t.id}`}
                 className="flex items-center justify-between px-5 py-3 text-sm hover:bg-accent"
               >
                 <span className="tabular-nums">

@@ -261,17 +261,6 @@ export async function getTradeById(id: string, userId: string): Promise<TradeRow
     .first<TradeRow>();
 }
 
-export async function updateTradeNote(
-  id: string,
-  userId: string,
-  note: string | null,
-): Promise<void> {
-  await getDb()
-    .prepare("UPDATE trades SET note = ? WHERE id = ? AND user_id = ?")
-    .bind(note, id, userId)
-    .run();
-}
-
 // The batch insert sets only the core swap columns; the journal columns
 // (note_id/template_id/has_note) default at the DB level until the user writes a note.
 export async function insertTradesBatch(
@@ -678,6 +667,13 @@ export async function ensureSystemSuggestedTags(
     `INSERT OR IGNORE INTO tags (id, user_id, name, is_system_suggested) VALUES (?, ?, ?, 1)`,
   );
   await db.batch(names.map((name) => stmt.bind(newId(), userId, name)));
+}
+
+export async function getTagByName(userId: string, name: string): Promise<TagRow | null> {
+  return getDb()
+    .prepare("SELECT * FROM tags WHERE user_id = ? AND name = ?")
+    .bind(userId, name)
+    .first<TagRow>();
 }
 
 export async function getTagsForNote(noteId: string): Promise<TagRow[]> {

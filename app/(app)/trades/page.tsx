@@ -114,7 +114,7 @@ export default async function TradesPage({
                   </td>
                   <td className="px-4 py-2 text-right">
                     <Link
-                      href={`/trades/${trade.id}`}
+                      href={`/trade/${trade.id}`}
                       className="text-muted-foreground hover:text-foreground"
                     >
                       View
