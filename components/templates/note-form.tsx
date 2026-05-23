@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -64,6 +65,7 @@ export function NoteForm({
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>(initialTagIds);
   const [status, setStatus] = useState<SaveStatus>("idle");
   const [exists, setExists] = useState(hasNote);
+  const router = useRouter();
 
   const template = templates.find((t) => t.id === templateId) ?? null;
   const fields = template?.fields ?? [];
@@ -83,6 +85,7 @@ export function NoteForm({
     const wasNew = !exists;
     const res = await saveNote(payload);
     if (res.ok) {
+      dirty.current = false;
       setExists(true);
       setStatus("saved");
       // North-star metric: count the first time a trade gets journaled (not every autosave).
@@ -96,17 +99,27 @@ export function NoteForm({
     }
   }
 
-  // Autosave ~2s after the last change (skip the initial mount).
+  // Autosave ~2s after the last change (skip the initial mount). `dirty` tracks edits made
+  // since the last successful save, so "Done" can flush them before navigating away.
   const mounted = useRef(false);
+  const dirty = useRef(false);
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
       return;
     }
+    dirty.current = true;
     const handle = setTimeout(() => void doSave(), 2000);
     return () => clearTimeout(handle);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pre, post, externalLink, templateId, selectedTagIds]);
+
+  // "Done" replaces the old explicit Save button: autosave is the source of truth, but flush
+  // any edits still inside the 2s debounce window before leaving so nothing is lost.
+  async function done() {
+    if (dirty.current) await doSave();
+    router.push("/journal");
+  }
 
   function setAnswer(
     section: "pre" | "post",
@@ -240,11 +253,11 @@ export function NoteForm({
         <div className="flex items-center gap-2">
           {exists ? (
             <Button variant="ghost" size="sm" onClick={() => void removeNote()}>
-              Delete
+              Delete reflection
             </Button>
           ) : null}
-          <Button size="sm" onClick={() => void doSave()} disabled={status === "saving"}>
-            {status === "saving" ? "Saving…" : "Save reflection"}
+          <Button size="sm" onClick={() => void done()} disabled={status === "saving"}>
+            Done
           </Button>
         </div>
       </div>

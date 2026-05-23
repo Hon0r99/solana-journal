@@ -7,7 +7,7 @@ export default function MarketingLayout({ children }: { children: ReactNode }) {
       <header className="border-b border-border">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-4">
           <Link href="/" className="font-semibold tracking-tight">
-            Solana Trading Journal
+            Solana Journal
           </Link>
           <nav className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-muted-foreground">
             <Link href="/pricing" className="hover:text-foreground">

@@ -2,7 +2,7 @@ import { getCloudflareContext } from "@opennextjs/cloudflare";
 import { Resend } from "resend";
 
 // TODO: replace with a verified Resend domain sender before production.
-const EMAIL_FROM = "Solana Trading Journal <onboarding@resend.dev>";
+const EMAIL_FROM = "Solana Journal <onboarding@resend.dev>";
 
 // Returns false in dev when no key is configured (caller can fall back).
 async function send(to: string, subject: string, html: string): Promise<boolean> {
@@ -32,7 +32,7 @@ export async function sendPaymentConfirmationEmail(
 function magicLinkHtml(link: string): string {
   return `
   <div style="font-family: -apple-system, system-ui, sans-serif; color: #18181b; max-width: 480px; margin: 0 auto;">
-    <h1 style="font-size: 18px; font-weight: 600;">Sign in to Solana Trading Journal</h1>
+    <h1 style="font-size: 18px; font-weight: 600;">Sign in to Solana Journal</h1>
     <p style="color: #52525b; font-size: 14px; line-height: 1.5;">
       Click the button below to sign in. This link expires in 15 minutes and can be used once.
     </p>
@@ -53,7 +53,7 @@ function paymentHtml(type: "monthly" | "lifetime"): string {
   <div style="font-family: -apple-system, system-ui, sans-serif; color: #18181b; max-width: 480px; margin: 0 auto;">
     <h1 style="font-size: 18px; font-weight: 600;">Payment confirmed</h1>
     <p style="color: #52525b; font-size: 14px; line-height: 1.5;">
-      Thanks for subscribing to Solana Trading Journal — you now have ${plan}. Your
+      Thanks for subscribing to Solana Journal — you now have ${plan}. Your
       dashboard is fully unlocked.
     </p>
   </div>`;

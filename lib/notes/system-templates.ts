@@ -11,6 +11,22 @@ export const SYSTEM_TEMPLATE_IDS = {
   news_trader: "sys_news_play",
 } as const;
 
+// One-line, useful descriptions for the 4 system templates (keyed by stable id). Used on the
+// templates grid and the dashboard quick-start cards instead of the tautological trading-style
+// subtitle ("Memecoin sniper", etc.). See docs/visual-polish-spec.md Fix 1.5.
+const SYSTEM_TEMPLATE_DESCRIPTIONS: Record<string, string> = {
+  [SYSTEM_TEMPLATE_IDS.dca_accumulator]: "For dollar-cost averaging into long-term positions",
+  [SYSTEM_TEMPLATE_IDS.memecoin_sniper]:
+    "For early-stage memecoin entries with conviction-based exits",
+  [SYSTEM_TEMPLATE_IDS.news_trader]: "For trading around catalysts, partnerships, or breaking news",
+  [SYSTEM_TEMPLATE_IDS.swing_trader]: "For multi-day positions with defined entry and exit zones",
+};
+
+// Description for a system template, or null for user-created templates (which have none).
+export function descriptionForTemplate(id: string): string | null {
+  return SYSTEM_TEMPLATE_DESCRIPTIONS[id] ?? null;
+}
+
 // The template to default to for a given trading style. Mixed/unknown → Swing Trade.
 export function defaultTemplateIdForStyle(style: TradingStyle | null): string {
   switch (style) {

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -53,18 +54,25 @@ export default async function SettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Data export</CardTitle>
-          <p className="text-caption text-muted-foreground">
-            Download all your reflections as JSON — they&apos;re yours to keep.
-          </p>
+          <CardTitle>Data</CardTitle>
         </CardHeader>
-        <CardContent>
-          <a
-            href="/api/export/notes"
-            className="inline-block text-body-sm text-brand hover:underline"
-          >
-            Download notes (JSON) ↓
-          </a>
+        <CardContent className="space-y-5">
+          <div>
+            <Link href="/positions" className="text-body-sm text-brand hover:underline">
+              View positions →
+            </Link>
+            <p className="mt-1 text-caption text-muted-foreground">
+              Token holdings and realized P/L — a portfolio view, kept separate from your journal.
+            </p>
+          </div>
+          <div>
+            <a href="/api/export/notes" className="text-body-sm text-brand hover:underline">
+              Download notes (JSON) ↓
+            </a>
+            <p className="mt-1 text-caption text-muted-foreground">
+              All your reflections as JSON — they&apos;re yours to keep.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>

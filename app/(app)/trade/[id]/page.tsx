@@ -38,10 +38,10 @@ export default async function TradeNotePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ template?: string }>;
+  searchParams: Promise<{ template?: string; debug?: string }>;
 }) {
   const { id } = await params;
-  const { template: templateParam } = await searchParams;
+  const { template: templateParam, debug } = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/start");
 
@@ -102,20 +102,19 @@ export default async function TradeNotePage({
       {/* Narrative summary — what happened, not an accounting table */}
       <Card className="p-8">
         <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-h3 text-foreground">{dateFmt.format(dt)}</p>
-            <p className="mt-0.5 font-mono text-caption tabular-nums text-muted-foreground">
-              {timeFmt.format(dt)} UTC
-            </p>
-          </div>
+          <p className="text-body text-foreground">
+            {dateFmt.format(dt)}
+            <span className="text-muted-foreground"> · </span>
+            <span className="font-mono tabular-nums">{timeFmt.format(dt)} UTC</span>
+          </p>
           <div className="text-right">
             {realized ? (
               <>
                 <p
                   className={cn(
                     "text-h1 tabular-nums sm:text-display",
-                    realized.pnlUsd > 0 && "text-positive",
-                    realized.pnlUsd < 0 && "text-negative",
+                    realized.pnlUsd > 0 && "text-positive-strong",
+                    realized.pnlUsd < 0 && "text-negative-strong",
                   )}
                 >
                   {formatSignedUsd(realized.pnlUsd)}
@@ -130,7 +129,7 @@ export default async function TradeNotePage({
           </div>
         </div>
         <p
-          className="mt-6 text-body text-foreground/80"
+          className="mt-6 text-body text-foreground"
           title={`Sold ${soldLeg.exact} for ${receivedLeg.exact} on ${trade.dex}`}
         >
           Sold {soldLeg.compact} for {receivedLeg.compact} on {trade.dex}.
@@ -150,25 +149,27 @@ export default async function TradeNotePage({
         hasNote={Boolean(note)}
       />
 
-      {/* Raw trade data for the curious / debugging */}
-      <details className="rounded-lg border border-border">
-        <summary className="cursor-pointer select-none px-5 py-3 text-body-sm text-muted-foreground">
-          View raw trade data
-        </summary>
-        <div className="space-y-2 border-t border-border px-5 py-4 text-caption">
-          <a
-            href={`https://solscan.io/tx/${trade.transaction_signature}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-brand hover:underline"
-          >
-            View on Solscan ↗
-          </a>
-          <pre className="overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
-            {trade.raw_data ?? "—"}
-          </pre>
-        </div>
-      </details>
+      {/* Raw trade data — debugging only, not surfaced in normal navigation (?debug=1). */}
+      {debug ? (
+        <details className="rounded-lg border border-border">
+          <summary className="cursor-pointer select-none px-5 py-3 text-body-sm text-muted-foreground">
+            View raw trade data
+          </summary>
+          <div className="space-y-2 border-t border-border px-5 py-4 text-caption">
+            <a
+              href={`https://solscan.io/tx/${trade.transaction_signature}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-brand hover:underline"
+            >
+              View on Solscan ↗
+            </a>
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
+              {trade.raw_data ?? "(none)"}
+            </pre>
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 }

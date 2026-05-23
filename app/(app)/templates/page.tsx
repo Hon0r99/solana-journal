@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getTemplateUsageCounts, getTemplatesForUser } from "@/lib/db/queries";
 import { parseTemplateFields } from "@/lib/notes/fields";
-import { TRADING_STYLES } from "@/lib/notes/system-templates";
+import { descriptionForTemplate, TRADING_STYLES } from "@/lib/notes/system-templates";
 import type { TemplateRow } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,7 +18,9 @@ function TemplateGridCard({ t, used }: { t: TemplateRow; used: number }) {
   const pre = fields.filter((f) => f.section === "pre").length;
   const post = fields.filter((f) => f.section === "post").length;
   const isSystem = t.is_system === 1;
-  const style = styleLabel(t.trading_style);
+  // System templates show a useful one-line description; custom templates fall back to their
+  // trading-style label (Fix 1.5).
+  const subtitle = descriptionForTemplate(t.id) ?? styleLabel(t.trading_style);
 
   return (
     <div className="relative flex min-h-[8rem] flex-col rounded-lg border border-border bg-card p-5 transition-colors hover:border-foreground/20 hover:bg-accent/30">
@@ -32,7 +34,9 @@ function TemplateGridCard({ t, used }: { t: TemplateRow; used: number }) {
           <h3 className="text-h3 text-foreground">{t.name}</h3>
           {isSystem ? <Badge variant="neutral">System</Badge> : null}
         </div>
-        {style ? <p className="mt-1 text-caption text-muted-foreground">{style}</p> : null}
+        {subtitle ? (
+          <p className="mt-1 text-caption text-muted-foreground">{subtitle}</p>
+        ) : null}
         <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-muted-foreground">
           <span>
             {pre} pre · {post} post

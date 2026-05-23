@@ -38,9 +38,13 @@
   --sidebar-accent-foreground: oklch(0.21 0.006 285.885);
   --sidebar-border: oklch(0.92 0.004 286.32);
   --sidebar-ring: oklch(0.705 0.015 286.067);
-  /* PnL accents (spec: green for positive, red for negative) */
-  --positive: oklch(0.723 0.219 149.579);
-  --negative: oklch(0.577 0.245 27.325);
+  /* PnL accents. Desaturated to "serious financial" tones (emerald-600 / rose-600) rather
+     than traffic-light green-500/red-600 — see docs/visual-polish-spec.md Fix 1.1. The
+     -strong pair (emerald-700 / rose-700) is for hero/display numbers. */
+  --positive: oklch(0.596 0.145 163.225);
+  --negative: oklch(0.586 0.253 17.585);
+  --positive-strong: oklch(0.508 0.118 165.612);
+  --negative-strong: oklch(0.514 0.222 16.935);
   /* Semantic accents. amber = "needs reflection"; indigo = links/focus.
      NOTE: shadcn already owns --accent (zinc hover bg), so the indigo brand
      accent is named --brand to avoid breaking outline/ghost button hovers. */
@@ -81,7 +85,9 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.552 0.016 285.938);
   --positive: oklch(0.696 0.17 162.48);
-  --negative: oklch(0.704 0.191 22.216);
+  --negative: oklch(0.712 0.194 13.428);
+  --positive-strong: oklch(0.765 0.177 163.223);
+  --negative-strong: oklch(0.645 0.246 16.439);
   --warning: oklch(0.769 0.16 70.08);
   --brand: oklch(0.673 0.182 276.935);
 }
@@ -124,6 +130,8 @@
   --color-sidebar-ring: var(--sidebar-ring);
   --color-positive: var(--positive);
   --color-negative: var(--negative);
+  --color-positive-strong: var(--positive-strong);
+  --color-negative-strong: var(--negative-strong);
   --color-warning: var(--warning);
   --color-brand: var(--brand);
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;

@@ -9,7 +9,7 @@ import {
   getTemplatesForUser,
   getTradesByUser,
 } from "@/lib/db/queries";
-import { defaultTemplateIdForStyle } from "@/lib/notes/system-templates";
+import { defaultTemplateIdForStyle, descriptionForTemplate } from "@/lib/notes/system-templates";
 import { formatPct, formatSignedUsd } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -198,6 +198,7 @@ export default async function DashboardPage() {
               <TemplateCard
                 key={t.id}
                 name={t.name}
+                description={descriptionForTemplate(t.id)}
                 href={`/trade/${launchTargetId}?template=${t.id}`}
                 system={t.is_system === 1}
                 tradeCount={usage.get(t.id) ?? 0}
@@ -227,6 +228,16 @@ export default async function DashboardPage() {
           </Card>
         </section>
       ) : null}
+
+      {/* Positions is a tracker view, deliberately unpromoted — quiet link for power users. */}
+      <div className="pt-2">
+        <Link
+          href="/positions"
+          className="text-caption text-muted-foreground transition-colors hover:text-foreground"
+        >
+          Looking for your portfolio holdings? View positions →
+        </Link>
+      </div>
     </div>
   );
 }

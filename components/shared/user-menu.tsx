@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LayoutTemplate, LineChart, LogOut, Settings, Tags } from "lucide-react";
+import { LayoutTemplate, LogOut, Settings, Tags } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,12 +43,6 @@ export function UserMenu({ email }: { email: string }) {
           <Link href="/templates">
             <LayoutTemplate className="h-4 w-4" />
             Templates
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/positions">
-            <LineChart className="h-4 w-4" />
-            Positions
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>

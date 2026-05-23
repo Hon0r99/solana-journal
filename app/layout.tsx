@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Solana Trading Journal",
+  title: "Solana Journal",
   description: "The reflection-first trading journal for Solana.",
 };
 

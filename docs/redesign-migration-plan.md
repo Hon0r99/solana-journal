@@ -15,6 +15,13 @@ from `docs/migration-plan.md`, which records the (completed) tracker→journal d
 > pills (needs a date filter not in the data layer), and the auth/onboarding flows
 > (`/start`, `/onboarding`) which were never part of the 7-screen spec. Toasts cover
 > fire-and-forget actions; note autosave keeps its inline indicator.
+>
+> **Follow-up (2026-05-23): visual polish pass.** A second-look QA found details still reading
+> "almost there." Captured in `docs/visual-polish-spec.md` and phased below as **Phase 9**
+> (Sprint 1 — critical fixes), **Phase 10** (Sprint 2 — UX refinement), **Phase 11** (Sprint 3
+> — polish & edge cases). These continue the redesign numbering (they belong here, with Phases
+> 1–8, not in `migration-plan.md`, which is the unrelated data migration). Sprint 1 ships
+> first; Sprints 2–3 pause for review.
 
 ## Conventions for this plan
 
@@ -253,6 +260,139 @@ verify every invariant in `docs/design-system.md`.
 
 **Acceptance criteria:** no blank screens during fetches; no empty cards; consistent toasts;
 mobile checked on dashboard, journal, and trade pages; a final pass against the 12 invariants.
+
+---
+
+## Phase 9 — Sprint 1: critical visual fixes ▶ in progress (2026-05-23)
+
+**Goal:** the mechanical, high-impact fixes from `docs/visual-polish-spec.md` Sprint 1.
+**Dependencies:** Phases 1–8 (everything shipped). **Complexity:** low. **Est:** ~1 day.
+**Behavior/data:** unchanged — presentation + copy only. Keep typecheck + 41 tests + build green.
+
+**Files to create/modify (by fix):**
+
+- **1.1 PnL desaturation** — `app/globals.css`: retune `--positive` → emerald-600
+  (`oklch(0.596 0.145 163.225)`), `--negative` → rose-600 (`oklch(0.586 0.253 17.585)`); **add**
+  `--positive-strong` / `--negative-strong` (emerald-700 / rose-700) + expose via `@theme inline`
+  as `--color-positive-strong` / `--color-negative-strong`. (Tokens, not raw classes — invariant
+  #4/#7. The whole app inherits the calmer tone for free.) `.dark` retuned to the rose/emerald
+  family for consistency though dark mode is unused.
+- **1.6 hero strong tone** — `app/(app)/trade/[id]/page.tsx`: hero P/L uses
+  `text-positive-strong` / `text-negative-strong` (depends on 1.1's new tokens).
+- **1.2 drop Positions from nav** — `components/shared/user-menu.tsx` (remove the Positions
+  item); `app/(app)/settings/page.tsx` (add a "Data" card linking to `/positions`);
+  `app/(app)/dashboard/page.tsx` (subtle footer link). `/positions` keeps working; just unpromoted.
+- **1.3 sticky save bar** — `components/templates/note-form.tsx`: drop the explicit
+  "Save reflection" button (autosave is the source of truth), keep the sticky bar, rename
+  "Delete" → "Delete reflection" (only when a note exists), add a "Done" button that routes to
+  `/journal`.
+- **1.4 remove raw-data dump** — `app/(app)/trade/[id]/page.tsx`: gate the "View raw trade data"
+  `<details>` (incl. the Solscan link) behind `?debug=1`; not shown in normal navigation.
+- **1.5 template descriptions** — `lib/notes/system-templates.ts` (add
+  `SYSTEM_TEMPLATE_DESCRIPTIONS` map + a `descriptionForTemplate(id)` helper);
+  `app/(app)/templates/page.tsx` (system cards show the description instead of the tautological
+  trading-style subtitle); `app/(app)/dashboard/page.tsx` (pass description into quick-start
+  `TemplateCard`s). `TemplateCard` already accepts a `description` prop. Selector dropdown left
+  as-is (no room).
+- **1.6 hero date alignment** — `app/(app)/trade/[id]/page.tsx`: date + time on one line with a
+  mid-dot (`Fri, May 22 · 09:01 UTC`); promote the narrative summary line to full-strength
+  foreground (drop the `/80`).
+- **1.7 display rename** — `app/layout.tsx` (metadata title), `app/(app)/layout.tsx` +
+  `app/(marketing)/layout.tsx` (header wordmark), `lib/email.ts` (from-name + subjects):
+  "Solana Trading Journal" → **"Solana Journal"**. Display strings only; DB/code/internal name
+  unchanged.
+
+**Dependencies between fixes:** 1.6's hero color depends on 1.1's `*-strong` tokens. Otherwise
+independent.
+
+**Acceptance criteria (Sprint 1):**
+
+- All PnL reads emerald/rose (calmer), hero uses the darker `-strong` tone; no raw red/green.
+- "Positions" gone from header + user menu; reachable from Settings and a subtle dashboard link.
+- Trade reflection has a sticky bottom bar with Delete (conditional) + Done; no explicit Save.
+- Raw trade data only behind `?debug=1`.
+- The 4 system templates show useful one-line descriptions, not their trading-style label.
+- Summary card date/time on a single line; narrative summary at full foreground.
+- "Solana Journal" in header, page title, and email subjects.
+- `pnpm typecheck` clean; `pnpm test` 41/41; `pnpm build` succeeds.
+
+---
+
+## Phase 10 — Sprint 2: UX refinement ⏸ pending review
+
+**Goal:** `docs/visual-polish-spec.md` Sprint 2. **Dependencies:** Phase 9. **Complexity:**
+medium. **Est:** ~1 weekend. **Gate:** start only after the user reviews Sprint 1.
+
+**Files to modify (by fix):**
+
+- **2.1 trade-row layout** — `components/journal/trade-row.tsx` (three-zone grid, PnL dominant,
+  token once, hover-only "Reflect", amber dot, `%`/hold-time when available). Shared row, so it
+  flows to dashboard / journal / `/tags/[tag]`. *Note: the current row is already close — much of
+  2.1/3.12 is partly in place; this is a tightening pass, plus a `formatPct`/hold-time addition
+  in `lib/format.ts` + the row VM if needed (`app/(app)/journal/journal-data.ts`).*
+- **2.2 reflection zone** — `app/(app)/dashboard/page.tsx` + the reflection section: counter
+  display rule (`50+`/`100+` with exact-on-hover), helper-text copy, footer link as
+  `Button variant="link"`.
+- **2.3 recent reflections** — `app/(app)/dashboard/page.tsx`: explicit dividers, prominent note
+  preview + inline tags (uses the shared row).
+- **2.4 journal noise** — `components/journal/day-header.tsx` + `day-group.tsx` +
+  `app/(app)/journal/page.tsx`: day-header depth hierarchy, week-boundary separators, no-PnL day
+  summary ("All opening positions" / no `$0.00`), more header padding.
+- **2.5 positions redesign** — `app/(app)/positions/page.tsx`: group into Active / Closed-with-PnL
+  / Closed-no-PnL (collapsible), alpha badge, smaller text. May need a `getPositionsByUser` shape
+  check in `lib/db/queries.ts` (read-only).
+- **2.6 create-custom card** — `components/templates/template-card.tsx` usages on
+  `app/(app)/templates/page.tsx` + `app/(app)/dashboard/page.tsx`: demote the dashed
+  `NewTemplateCard` to a footer link.
+- **2.7 field placeholders** — placeholders are educational; source of truth is the seeded field
+  defs (`migrations/0010_seed_system_templates.sql`). Decide: a new migration to add
+  `placeholder` per field, or a presentation-layer placeholder map keyed by template+field id
+  consumed by `components/templates/field-input.tsx`. **Flag the approach before building**
+  (migration vs. map).
+- **2.8 tag input** — `components/templates/tag-input.tsx`: suggestion chips (existing +
+  system-suggested), click-to-add, removable chips, type-to-create.
+
+**Dependencies between fixes:** 2.2/2.3 depend on the 2.1 row treatment. The counter rule (2.2)
+is the same helper Sprint 3 (3.5) generalizes — implement once.
+
+**Acceptance criteria:** see `docs/visual-polish-spec.md` → "Sprint 2 done when". Typecheck +
+tests + build green; shared TradeRow identical across dashboard/journal/tags.
+
+---
+
+## Phase 11 — Sprint 3: polish & edge cases ⏸ pending review
+
+**Goal:** `docs/visual-polish-spec.md` Sprint 3. **Dependencies:** Phases 9–10. **Complexity:**
+low–medium, spread out. **Est:** ~1 weekend. **Gate:** start only after the user reviews Sprint 2.
+
+**Files / tasks (by fix):**
+
+- **3.1 empty states** — audit every list/section across `dashboard`, `journal`, `tags`,
+  `positions`, `templates` (`components/ui/empty-state.tsx` already exists); fill the specific
+  copy from the spec.
+- **3.2 loading skeletons** — extend the per-route `loading.tsx` files (+ `components/ui/skeleton.tsx`)
+  so each mirrors its layout. (Phase 8 added some; this completes coverage.)
+- **3.3 toasts** — sonner already installed (Phase 8). Wire the action toasts (delete reflection,
+  template/tag CRUD, sync started/complete/failed) in the relevant client components.
+- **3.4 sync indicator actionable** — `app/(app)/dashboard/page.tsx` `SyncIndicator`: green/amber
+  by staleness, click → `POST /api/sync` (existing, rate-limited), spinner + toast; opportunistic
+  auto-sync when stale.
+- **3.5 counter display rule** — `lib/format.ts` `displayCount(n)`; apply to reflection counter,
+  tag usage counts (`app/(app)/tags/page.tsx`), etc., with exact-on-hover.
+- **3.6 header revisit** — `app/(app)/layout.tsx`, `components/shared/user-menu.tsx`,
+  `components/shared/mobile-nav.tsx`: active-nav highlighting (border-bottom), avatar menu polish.
+- **3.7 mobile QA** — every page at 375–414px (positions → stacked cards; trade hero → `text-h1`).
+- **3.8 microcopy** — tighten the strings listed in the spec across the touched components.
+- **3.9 hover / 3.10 focus audit** — ensure base `transition-colors` + `focus-visible` rings on
+  all interactive elements (`components/ui/*`).
+- **3.11 number formatting** — consolidate in `lib/format.ts` (token/USD/SOL/pct rules) and use
+  everywhere; reconcile with existing `formatSignedUsd`/`formatCompactAmount`/`formatPct`.
+- **3.12 direction icons** — `components/journal/trade-row.tsx`: lucide `ArrowDownLeft` (buy,
+  emerald) / `ArrowUpRight` (sell, rose). *(Already lucide today; this adds the color hint.)*
+
+**Acceptance criteria:** see `docs/visual-polish-spec.md` → "Sprint 3 done when". No blank
+screens, no empty cards, consistent toasts, mobile checked; typecheck + tests + build green; a
+final pass against the 12 invariants in `docs/design-system.md`.
 
 ---
 

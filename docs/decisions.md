@@ -21,6 +21,35 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — Visual polish pass: Positions out of nav, "Solana Journal", no Save button
+
+**Context:** a post-redesign QA (`docs/visual-polish-spec.md`, phased as redesign Phases 9–11)
+flagged three product-shaping calls beyond pure styling.
+**Decisions:**
+- **Drop "Positions" from primary navigation.** Removed from the header user menu; reachable
+  from a Settings "Data" card and a subtle dashboard footer link. The page stays live at
+  `/positions`. *Why:* Positions is a portfolio/tracker view; promoting it contradicts the
+  "reflection-first journal, not a tracker" positioning the whole pivot rests on. *Rejected:*
+  deleting the page (power users still want it), or leaving it in nav (dilutes positioning).
+- **Display name "Solana Journal" (was "Solana Trading Journal").** Display-only — header, page
+  `<title>`, and email subjects/from-name; the DB, code identifiers, and internal name are
+  unchanged. *Why:* the long name was visually unbalanced against the nav, and "Trading" is
+  redundant when every screen is full of trades. *Consequence:* a single later rename (e.g. to a
+  final brand) touches the same handful of display strings; placeholder until then.
+- **Remove the explicit "Save reflection" button; autosave is the source of truth.** The trade
+  page already autosaves ~2s after the last edit; a visible Save button implied nothing persisted
+  until clicked — false, and anxiety-inducing. The sticky bar now shows a save-status indicator +
+  conditional "Delete reflection" + a "Done" button that just routes back to `/journal`. *Why:*
+  honor invariant #11 (autosave with visible feedback) and stop the button from contradicting it.
+  *Rejected:* keeping Save "for reassurance" (it does the opposite). The `saveNote` action and the
+  manual `doSave()` path stay (used by autosave); only the button is gone.
+**Also (not a product decision, but recorded):** Fix 1.1 (PnL desaturation) is implemented by
+retuning the `--positive`/`--negative` tokens to emerald-600/rose-600 and **adding**
+`--positive-strong`/`--negative-strong` (emerald-700/rose-700) for hero numbers — staying on
+tokens per invariant #4/#7 rather than the spec's literal `text-rose-600` find/replace.
+**Consequences:** the polish phases live in `docs/redesign-migration-plan.md` (Phases 9–11),
+continuing the redesign numbering; `migration-plan.md` (data migration) is untouched.
+
 ## 2026-05-23 — Visual redesign: design system + premium direction
 
 **Context:** the journal is functionally complete but the UI reads like an unstyled admin

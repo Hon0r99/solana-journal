@@ -24,7 +24,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-6 py-3">
           <div className="flex items-center gap-8">
             <Link href="/dashboard" className="text-body-sm font-semibold tracking-tight">
-              Solana Trading Journal
+              Solana Journal
             </Link>
             <nav className="hidden items-center gap-6 text-body-sm text-muted-foreground sm:flex">
               <Link href="/dashboard" className="transition-colors hover:text-foreground">
