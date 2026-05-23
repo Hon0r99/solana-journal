@@ -91,14 +91,14 @@ export function TagInput({
         }}
       />
 
-      {query.trim() ? (
+      {suggestions.length > 0 || (q && !exactExists) ? (
         <div className="flex flex-wrap gap-1.5">
           {suggestions.map((t) => (
             <button
               type="button"
               key={t.id}
               onClick={() => add(t.id)}
-              className="rounded-full border border-border px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
+              className="rounded-full border border-border px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:bg-brand/10 hover:text-foreground"
             >
               #{t.name}
             </button>

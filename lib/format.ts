@@ -59,6 +59,15 @@ export function shortenAddress(address: string): string {
   return address.length <= 10 ? address : `${address.slice(0, 4)}…${address.slice(-4)}`;
 }
 
+// Cap large item counts so they motivate rather than paralyze ("50+", "100+"). Pair with the
+// exact value in a tooltip when capped. See docs/visual-polish-spec.md Fix 2.2 / 3.5.
+export function displayCount(n: number): string {
+  if (n < 50) return String(n);
+  if (n < 100) return "50+";
+  if (n < 500) return "100+";
+  return "500+";
+}
+
 // "12.5 SOL" / "1,000 BONK" / "1,000 7xKX…AsU" — a single swap leg.
 export function formatLeg(
   symbol: string | null,

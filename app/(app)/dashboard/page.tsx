@@ -10,14 +10,14 @@ import {
   getTradesByUser,
 } from "@/lib/db/queries";
 import { defaultTemplateIdForStyle, descriptionForTemplate } from "@/lib/notes/system-templates";
-import { formatPct, formatSignedUsd } from "@/lib/format";
+import { displayCount, formatPct, formatSignedUsd } from "@/lib/format";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TradeRow } from "@/components/journal/trade-row";
-import { NewTemplateCard, TemplateCard } from "@/components/templates/template-card";
+import { TemplateCard } from "@/components/templates/template-card";
 import { buildJournal } from "../journal/journal-data";
 import { computeWeekStats } from "./stats";
 
@@ -152,7 +152,12 @@ export default async function DashboardPage() {
         <div className="flex items-center gap-2">
           <h2 className="text-h2">Trades needing reflection</h2>
           {unjournaled.length > 0 ? (
-            <Badge variant="warning">{unjournaled.length}</Badge>
+            <Badge
+              variant="warning"
+              title={unjournaled.length >= 50 ? `${unjournaled.length} trades` : undefined}
+            >
+              {displayCount(unjournaled.length)}
+            </Badge>
           ) : null}
         </div>
         {needingReflection.length === 0 ? (
@@ -163,7 +168,7 @@ export default async function DashboardPage() {
         ) : (
           <Card accent className="overflow-hidden p-0">
             <p className="px-5 pt-5 text-body-sm text-muted-foreground">
-              Reflecting takes 30 seconds. Find patterns over time.
+              Each takes ~30 seconds. Click a trade to start.
             </p>
             <div className="mt-2 divide-y divide-border">
               {needingReflection.map((trade) => (
@@ -174,9 +179,11 @@ export default async function DashboardPage() {
               <div className="border-t border-border px-5 py-3">
                 <Link
                   href="/journal?journaled=false"
-                  className="text-body-sm text-brand hover:underline"
+                  className="text-body-sm text-brand underline-offset-4 hover:underline"
                 >
-                  View all {unjournaled.length} unjournaled trades →
+                  {unjournaled.length > 50
+                    ? "View all unjournaled trades →"
+                    : `View all ${unjournaled.length} unjournaled trades →`}
                 </Link>
               </div>
             ) : null}
@@ -193,7 +200,7 @@ export default async function DashboardPage() {
               Templates matching your trading style.
             </p>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {launchers.map((t) => (
               <TemplateCard
                 key={t.id}
@@ -204,8 +211,13 @@ export default async function DashboardPage() {
                 tradeCount={usage.get(t.id) ?? 0}
               />
             ))}
-            <NewTemplateCard />
           </div>
+          <Link
+            href="/templates/new/edit"
+            className="inline-block text-caption text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Or create a custom template →
+          </Link>
         </section>
       ) : null}
 

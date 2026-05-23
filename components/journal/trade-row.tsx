@@ -58,7 +58,9 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
             {trade.notePreview}
           </p>
         ) : !trade.hasNote ? (
-          <span className="inline-block text-body-sm text-muted-foreground transition-colors group-hover:text-brand">
+          // Hover-only CTA — the amber dot already signals "needs reflection"; the whole row
+          // is clickable, so the prompt stays quiet until the user hovers (Fix 2.1).
+          <span className="inline-block text-caption font-medium text-warning opacity-0 transition-opacity group-hover:opacity-100">
             Reflect on this trade →
           </span>
         ) : null}

@@ -263,7 +263,11 @@ mobile checked on dashboard, journal, and trade pages; a final pass against the 
 
 ---
 
-## Phase 9 — Sprint 1: critical visual fixes ▶ in progress (2026-05-23)
+## Phase 9 — Sprint 1: critical visual fixes ✅ DONE (2026-05-23)
+
+> Shipped in `feat(design): Phase 9 — Sprint 1 visual polish` (8dfac27). typecheck clean,
+> 41/41 tests, build green; PnL token values verified via computed styles; rename verified live.
+
 
 **Goal:** the mechanical, high-impact fixes from `docs/visual-polish-spec.md` Sprint 1.
 **Dependencies:** Phases 1–8 (everything shipped). **Complexity:** low. **Est:** ~1 day.
@@ -318,7 +322,16 @@ independent.
 
 ---
 
-## Phase 10 — Sprint 2: UX refinement ⏸ pending review
+## Phase 10 — Sprint 2: UX refinement ▶ implemented, pending review (2026-05-23)
+
+> **Implemented.** Two scope calls made with the user (2026-05-23): (1) **2.7 placeholders**
+> shipped as **migration `0013`** enriching the seeded field JSON (placeholders are already a
+> rendered field property — no code map, no schema change), applied to local D1; lightly
+> reworded to stay apostrophe/quote-free per 0010's convention. (2) **2.1 `%` return + hold
+> time deferred** — both need extending the unit-tested FIFO engine (per-sell cost basis +
+> matched buy timestamps); the rest of the row polish (hover-only Reflect CTA, PnL dominance,
+> no-PnL treatment) shipped without it. typecheck clean, 41/41 tests, build green; placeholders
+> verified in local D1.
 
 **Goal:** `docs/visual-polish-spec.md` Sprint 2. **Dependencies:** Phase 9. **Complexity:**
 medium. **Est:** ~1 weekend. **Gate:** start only after the user reviews Sprint 1.

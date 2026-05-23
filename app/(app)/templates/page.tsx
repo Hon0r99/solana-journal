@@ -6,8 +6,6 @@ import { parseTemplateFields } from "@/lib/notes/fields";
 import { descriptionForTemplate, TRADING_STYLES } from "@/lib/notes/system-templates";
 import type { TemplateRow } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { NewTemplateCard } from "@/components/templates/template-card";
 import { DeleteTemplateButton } from "@/components/templates/delete-template-button";
 
 const styleLabel = (value: string | null) =>
@@ -72,14 +70,9 @@ export default async function TemplatesPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-h1">Templates</h1>
-          <p className="mt-1 text-caption text-muted-foreground">Your reflection structures.</p>
-        </div>
-        <Link href="/templates/new/edit">
-          <Button size="sm">Create custom template</Button>
-        </Link>
+      <div>
+        <h1 className="text-h1">Templates</h1>
+        <p className="mt-1 text-caption text-muted-foreground">Your reflection structures.</p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -90,12 +83,26 @@ export default async function TemplatesPage() {
 
       <div className="space-y-3">
         <h2 className="text-h3 text-muted-foreground">Your templates</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          {custom.map((t) => (
-            <TemplateGridCard key={t.id} t={t} used={usage.get(t.id) ?? 0} />
-          ))}
-          <NewTemplateCard href="/templates/new/edit" />
-        </div>
+        {custom.length > 0 ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {custom.map((t) => (
+              <TemplateGridCard key={t.id} t={t} used={usage.get(t.id) ?? 0} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-body-sm text-muted-foreground">
+            You haven&apos;t built any custom templates yet.
+          </p>
+        )}
+        <p className="pt-1 text-body-sm text-muted-foreground">
+          Need something else?{" "}
+          <Link
+            href="/templates/new/edit"
+            className="text-brand underline-offset-4 hover:underline"
+          >
+            Create a custom template →
+          </Link>
+        </p>
       </div>
     </div>
   );

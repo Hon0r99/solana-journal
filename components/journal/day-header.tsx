@@ -9,14 +9,27 @@ const dayFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-// "Today" / "Yesterday" for recent days, otherwise "Fri, May 22, 2026". Dates are UTC day
-// slices (YYYY-MM-DD), so compare against the UTC calendar date.
+// Whole UTC days between `date` (YYYY-MM-DD) and today.
+function ageInDays(date: string): number {
+  const today = Date.parse(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  return Math.round((today - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
+}
+
+// "Today" / "Yesterday" for recent days, otherwise "Fri, May 22, 2026".
 function dayLabel(date: string): string {
-  const todayUtc = new Date().toISOString().slice(0, 10);
-  const yesterdayUtc = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
-  if (date === todayUtc) return "Today";
-  if (date === yesterdayUtc) return "Yesterday";
+  const age = ageInDays(date);
+  if (age <= 0) return "Today";
+  if (age === 1) return "Yesterday";
   return dayFormat.format(new Date(date));
+}
+
+// Depth effect as the user scrolls into older history: recent days read darker/heavier,
+// older days recede (Fix 2.4).
+function headingClass(date: string): string {
+  const age = ageInDays(date);
+  if (age <= 1) return "text-h3 text-foreground";
+  if (age <= 7) return "text-body font-medium text-foreground";
+  return "text-body text-muted-foreground";
 }
 
 export function DayHeader({
@@ -24,35 +37,43 @@ export function DayHeader({
   journaledCount,
   tradeCount,
   pnlUsd,
+  hasRealizedPnl = true,
   sticky = true,
 }: {
   date: string;
   journaledCount: number;
   tradeCount: number;
   pnlUsd: number;
+  // False when no trade that day closed a position — show "All opening positions" rather than
+  // a misleading "$0.00" that reads like a flat/losing day (Fix 2.4).
+  hasRealizedPnl?: boolean;
   sticky?: boolean;
 }) {
   return (
     <div
       className={cn(
-        "flex items-baseline justify-between gap-3 border-b border-border bg-background/95 px-5 py-3 backdrop-blur",
+        "flex items-baseline justify-between gap-3 border-b border-border bg-background/95 px-5 py-4 backdrop-blur",
         sticky && "sticky top-0 z-10",
       )}
     >
-      <h2 className="text-h3 text-foreground">{dayLabel(date)}</h2>
+      <h2 className={headingClass(date)}>{dayLabel(date)}</h2>
       <div className="flex items-center gap-4 text-caption text-muted-foreground">
         <span>
           {journaledCount}/{tradeCount} journaled
         </span>
-        <span
-          className={cn(
-            "font-medium tabular-nums",
-            pnlUsd > 0 && "text-positive",
-            pnlUsd < 0 && "text-negative",
-          )}
-        >
-          {formatSignedUsd(pnlUsd)}
-        </span>
+        {hasRealizedPnl ? (
+          <span
+            className={cn(
+              "font-medium tabular-nums",
+              pnlUsd > 0 && "text-positive",
+              pnlUsd < 0 && "text-negative",
+            )}
+          >
+            {formatSignedUsd(pnlUsd)}
+          </span>
+        ) : (
+          <span>All opening positions</span>
+        )}
       </div>
     </div>
   );

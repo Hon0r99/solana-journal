@@ -177,7 +177,13 @@ export default async function JournalPage({
         <div className="space-y-10">
           {weeks.map((week) => (
             <div key={week.start} className="space-y-4">
-              <p className="text-caption text-muted-foreground/70">{weekLabel(week.start)}</p>
+              <div className="flex items-center gap-4">
+                <div className="h-px flex-1 bg-border" />
+                <span className="text-caption uppercase tracking-wide text-muted-foreground">
+                  {weekLabel(week.start)}
+                </span>
+                <div className="h-px flex-1 bg-border" />
+              </div>
               <div className="space-y-6">
                 {week.days.map((day) => (
                   <div key={day.date}>
@@ -186,6 +192,7 @@ export default async function JournalPage({
                       journaledCount={day.journaledCount}
                       tradeCount={day.tradeCount}
                       pnlUsd={day.pnlUsd}
+                      hasRealizedPnl={day.trades.some((t) => t.pnlUsd != null)}
                     />
                     <div className="divide-y divide-border border-l border-border/60">
                       {day.trades.map((trade) => (
