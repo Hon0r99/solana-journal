@@ -57,11 +57,11 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
           <p className="line-clamp-2 max-w-prose text-body-sm italic text-foreground/80">
             {trade.notePreview}
           </p>
-        ) : (
+        ) : !trade.hasNote ? (
           <span className="inline-block text-body-sm text-muted-foreground transition-colors group-hover:text-brand">
             Reflect on this trade →
           </span>
-        )}
+        ) : null}
 
         {trade.tags.length > 0 || trade.templateName ? (
           <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
