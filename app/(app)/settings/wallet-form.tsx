@@ -34,11 +34,13 @@ export function WalletForm({ initialWallet }: { initialWallet: string }) {
       <p className="text-caption text-muted-foreground">
         Changing your wallet clears the current trades and re-imports from the new address.
       </p>
-      <div className="pt-1">
-        <Button onClick={save} disabled={pending || !changed} size="sm">
-          {pending ? "Saving…" : "Save wallet"}
-        </Button>
-      </div>
+      {changed ? (
+        <div className="pt-1">
+          <Button onClick={save} disabled={pending} size="sm">
+            {pending ? "Saving…" : "Save wallet"}
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

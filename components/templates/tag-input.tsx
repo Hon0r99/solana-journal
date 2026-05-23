@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 
@@ -98,9 +98,10 @@ export function TagInput({
               type="button"
               key={t.id}
               onClick={() => add(t.id)}
-              className="rounded-full border border-border px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:bg-brand/10 hover:text-foreground"
+              className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:border-brand/40 hover:bg-brand/5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/40"
             >
-              #{t.name}
+              <Plus className="h-3 w-3" />
+              {t.name}
             </button>
           ))}
           {q && !exactExists ? (

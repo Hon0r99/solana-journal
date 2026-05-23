@@ -56,9 +56,10 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
 
         <p
           className="truncate text-caption tabular-nums text-muted-foreground"
-          title={`${trade.inLegExact} → ${trade.outLegExact}`}
+          title={trade.swapExact}
         >
-          {trade.inLeg} → {trade.outLeg}
+          {trade.swap}
+          <span className="text-muted-foreground/70"> · {trade.dex}</span>
         </p>
 
         {trade.notePreview ? (

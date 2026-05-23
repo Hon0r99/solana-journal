@@ -5,6 +5,12 @@ const dayFormat = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
   month: "short",
   day: "numeric",
+  timeZone: "UTC",
+});
+const dayFormatWithYear = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
   year: "numeric",
   timeZone: "UTC",
 });
@@ -15,12 +21,15 @@ function ageInDays(date: string): number {
   return Math.round((today - Date.parse(`${date}T00:00:00Z`)) / 86_400_000);
 }
 
-// "Today" / "Yesterday" for recent days, otherwise "Fri, May 22, 2026".
+// "Today" / "Yesterday" for recent days, "Fri, May 22" within the current year, and only
+// "Apr 12, 2025" once the year differs — the year is noise for recent history (Fix 3.5/Problem 5).
 function dayLabel(date: string): string {
   const age = ageInDays(date);
   if (age <= 0) return "Today";
   if (age === 1) return "Yesterday";
-  return dayFormat.format(new Date(date));
+  const d = new Date(`${date}T00:00:00Z`);
+  const sameYear = d.getUTCFullYear() === new Date().getUTCFullYear();
+  return (sameYear ? dayFormat : dayFormatWithYear).format(d);
 }
 
 // Depth effect as the user scrolls into older history: recent days read darker/heavier,

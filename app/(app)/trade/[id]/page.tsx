@@ -101,13 +101,13 @@ export default async function TradeNotePage({
 
       {/* Narrative summary — what happened, not an accounting table */}
       <Card className="p-8">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <p className="text-body text-foreground">
             {dateFmt.format(dt)}
             <span className="text-muted-foreground"> · </span>
             <span className="font-mono tabular-nums">{timeFmt.format(dt)} UTC</span>
           </p>
-          <div className="text-right">
+          <div className="text-left sm:text-right">
             {realized ? (
               <>
                 <p
@@ -117,7 +117,8 @@ export default async function TradeNotePage({
                     realized.pnlUsd < 0 && "text-negative-strong",
                   )}
                 >
-                  {formatSignedUsd(realized.pnlUsd)}
+                  {/* U+2212 minus reads better than a hyphen at hero size (Problem 10). */}
+                  {formatSignedUsd(realized.pnlUsd).replace("-", "−")}
                 </p>
                 <p className="mt-1 text-body-sm tabular-nums text-muted-foreground">
                   {formatSignedSol(realized.pnlSol)}

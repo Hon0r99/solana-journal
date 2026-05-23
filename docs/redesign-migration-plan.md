@@ -20,8 +20,10 @@ from `docs/migration-plan.md`, which records the (completed) tracker→journal d
 > "almost there." Captured in `docs/visual-polish-spec.md` and phased below as **Phase 9**
 > (Sprint 1 — critical fixes), **Phase 10** (Sprint 2 — UX refinement), **Phase 11** (Sprint 3
 > — polish & edge cases). These continue the redesign numbering (they belong here, with Phases
-> 1–8, not in `migration-plan.md`, which is the unrelated data migration). **All three
-> shipped** (Phases 9–11), each reviewed and approved by the user before the next.
+> 1–8, not in `migration-plan.md`, which is the unrelated data migration). **All shipped**
+> (Phases 9–11), each reviewed and approved by the user before the next; a final pre-launch
+> pass (**Phase 12 / Sprint 4**) followed from the user's launch review, verified live against a
+> seeded logged-in session on desktop + mobile.
 
 ## Conventions for this plan
 
@@ -422,6 +424,48 @@ low–medium, spread out. **Est:** ~1 weekend. **Gate:** start only after the us
 **Acceptance criteria:** see `docs/visual-polish-spec.md` → "Sprint 3 done when". No blank
 screens, no empty cards, consistent toasts, mobile checked; typecheck + tests + build green; a
 final pass against the 12 invariants in `docs/design-system.md`.
+
+---
+
+## Phase 12 — Sprint 4: pre-launch polish ✅ DONE (2026-05-23)
+
+**Goal:** the user's final pre-launch review (`docs/visual-polish-spec.md` is the base; the
+review added a tight, scoped Sprint 4 list). **Dependencies:** Phases 9–11. **Complexity:** low.
+**Verification:** done against a **seeded, logged-in local session** (test user + 9 trades across
+two weeks) — screenshotted on desktop + mobile (375px). typecheck clean, 41/41 tests, build green.
+
+**Fixed (real issues):**
+
+- **Trade row hierarchy** — swap detail drops the redundant asset symbol and adds a subtle dex
+  tail (`100 → 0.8 SOL · jupiter`); PnL stays `text-h3`/600 and now reads dominant once the line
+  is decluttered. (`journal-data.ts` VM: `inLeg/outLeg/*Exact` → `swap/swapExact/dex`; `trade-row.tsx`.)
+- **Filter bar** — rewritten as compact, inline, **instant** Select dropdowns (no Apply button,
+  no bordered box); still server-side filtering via URL params, just client-navigated.
+  (`filter-bar.tsx` now a client component.)
+- **Day headers** — drop the year for the current year (`Thu, May 21`, not `…, 2026`).
+- **Tag chips** — applied (filled indigo `#tag ×`) vs suggested (ghost `+ tag`) now visually distinct.
+- **Link colors** — indigo reserved for the one primary CTA per surface; settings/templates
+  utility links demoted to zinc underline (Problem 9).
+- **Hero minus** — U+2212 `−` instead of a hyphen in the trade-reflection hero.
+- **Mobile** — trade-reflection summary card stacks (date over hero) on <sm so nothing orphans.
+- **Wallet "Save"** — hidden entirely until the address changes (no disabled-button noise).
+- **Polish** — template selector drops the `(system)` suffix; create-custom wording unified.
+
+**Verified NOT bugs (stale screenshots from before Phases 10–11 shipped):**
+
+- *"Reflect on this trade" on every row* — it is `opacity-0` hover-only (confirmed 0/5 visible).
+- *Missing amber dots on some unjournaled rows* — every `!hasNote` row renders the dot.
+- *Floating header on the trade page* — the global header is correctly `sticky top-0`; it stays
+  pinned while content scrolls under it (the review's mid-scroll screenshot read as "floating").
+
+**Also hardened (found while verifying):** `note-form` never persists an empty, template-only
+note (autosave-after-delete / "Done" on an untouched trade) — protects the journaling-rate
+north-star metric. (Shipped in Phase 11; re-confirmed live: tagging a trade flips it to journaled,
+rate 0% → 14%.)
+
+**Deliberately deferred / not done** (kept out of a pure-polish sprint): trade-row `%` return +
+hold time (needs FIFO-engine changes — see Phase 10); `formatNumber` rewrite (existing helpers
+already encode the rules); avatar initials from a user-set name (no name field yet).
 
 ---
 

@@ -98,7 +98,7 @@ export default async function TemplatesPage() {
           Need something else?{" "}
           <Link
             href="/templates/new/edit"
-            className="text-brand underline-offset-4 hover:underline"
+            className="text-foreground underline-offset-4 hover:underline"
           >
             Create a custom template →
           </Link>

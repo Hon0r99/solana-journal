@@ -213,7 +213,6 @@ export function NoteForm({
             {templates.map((t) => (
               <SelectItem key={t.id} value={t.id}>
                 {t.name}
-                {t.isSystem ? " (system)" : ""}
               </SelectItem>
             ))}
           </SelectContent>

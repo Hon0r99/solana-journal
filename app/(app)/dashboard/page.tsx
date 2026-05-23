@@ -205,12 +205,15 @@ export default async function DashboardPage() {
               />
             ))}
           </div>
-          <Link
-            href="/templates/new/edit"
-            className="inline-block text-caption text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Or create a custom template →
-          </Link>
+          <p className="text-caption text-muted-foreground">
+            Need something else?{" "}
+            <Link
+              href="/templates/new/edit"
+              className="text-foreground underline-offset-4 hover:underline"
+            >
+              Create a custom template →
+            </Link>
+          </p>
         </section>
       ) : null}
 

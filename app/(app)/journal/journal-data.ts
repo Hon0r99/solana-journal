@@ -4,9 +4,10 @@
 import type { TradeNoteRow, TradeRow } from "@/lib/db/schema";
 import { aggregateRealizedSells, tradeToAssetEvent } from "@/lib/pnl/aggregator";
 import { QUOTE_MINTS } from "@/lib/constants";
+import { rawToNumber } from "@/lib/money";
 import { detectRevengeTrades, type RevengeInput } from "@/lib/notes/revenge";
 import { notePreview, parseNoteData } from "@/lib/notes/serialize";
-import { formatLegParts, shortenAddress } from "@/lib/format";
+import { formatCompactAmount, formatLegParts, shortenAddress } from "@/lib/format";
 
 export type TradeSide = "Buy" | "Sell" | "Swap";
 
@@ -16,10 +17,11 @@ export interface JournalTradeVM {
   time: string; // HH:MM (UTC)
   side: TradeSide;
   tokenLabel: string;
-  inLeg: string; // compact (e.g. "4.08M RETARDATIDE")
-  outLeg: string;
-  inLegExact: string; // full precision, for tooltips
-  outLegExact: string;
+  // Swap detail with the asset symbol dropped (it's already the row's token) and the quote
+  // symbol kept, e.g. "4.08M → 11.93 SOL". Full precision + both symbols in `swapExact`.
+  swap: string;
+  swapExact: string;
+  dex: string;
   pnlUsd: number | null;
   hasNote: boolean;
   notePreview: string | null;
@@ -61,6 +63,24 @@ function assetLabel(t: TradeRow): string {
   return symbol ?? shortenAddress(mint);
 }
 
+// Swap detail for a row. The asset (non-quote) leg shows the amount only — its symbol is
+// already the row's token label — while the quote leg (SOL/USDC) keeps its symbol. A
+// token-to-token swap keeps both. `exact` carries full precision + both symbols for a tooltip.
+function buildSwap(t: TradeRow): { compact: string; exact: string } {
+  const inQuote = QUOTE_MINTS.has(t.token_in_mint);
+  const outQuote = QUOTE_MINTS.has(t.token_out_mint);
+  const normal = inQuote !== outQuote; // exactly one quote leg → drop the asset symbol
+  const inAmt = formatCompactAmount(rawToNumber(t.token_in_amount, t.token_in_decimals));
+  const outAmt = formatCompactAmount(rawToNumber(t.token_out_amount, t.token_out_decimals));
+  const inSym = t.token_in_symbol ?? shortenAddress(t.token_in_mint);
+  const outSym = t.token_out_symbol ?? shortenAddress(t.token_out_mint);
+  const inLabel = normal && !inQuote ? inAmt : `${inAmt} ${inSym}`;
+  const outLabel = normal && !outQuote ? outAmt : `${outAmt} ${outSym}`;
+  const inFull = formatLegParts(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals);
+  const outFull = formatLegParts(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals);
+  return { compact: `${inLabel} → ${outLabel}`, exact: `${inFull.exact} → ${outFull.exact}` };
+}
+
 export function buildJournal(
   trades: TradeRow[],
   notes: TradeNoteRow[],
@@ -87,18 +107,16 @@ export function buildJournal(
     const note = noteByTradeId.get(t.id) ?? null;
     const tags = note ? (tagsByNoteId.get(note.id) ?? []) : [];
     const templateId = note?.template_id ?? t.template_id ?? null;
-    const inLeg = formatLegParts(t.token_in_symbol, t.token_in_mint, t.token_in_amount, t.token_in_decimals);
-    const outLeg = formatLegParts(t.token_out_symbol, t.token_out_mint, t.token_out_amount, t.token_out_decimals);
+    const swap = buildSwap(t);
     return {
       id: t.id,
       blockTime: t.block_time,
       time: t.block_time.slice(11, 16),
       side: side(t),
       tokenLabel: assetLabel(t),
-      inLeg: inLeg.compact,
-      outLeg: outLeg.compact,
-      inLegExact: inLeg.exact,
-      outLegExact: outLeg.exact,
+      swap: swap.compact,
+      swapExact: swap.exact,
+      dex: t.dex,
       pnlUsd: pnlBySig.get(t.transaction_signature) ?? null,
       hasNote: t.has_note === 1 || Boolean(note),
       notePreview: note

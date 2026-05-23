@@ -58,7 +58,10 @@ export default async function SettingsPage() {
         </CardHeader>
         <CardContent className="space-y-5">
           <div>
-            <Link href="/positions" className="text-body-sm text-brand hover:underline">
+            <Link
+              href="/positions"
+              className="text-body-sm text-foreground underline-offset-4 hover:underline"
+            >
               View positions →
             </Link>
             <p className="mt-1 text-caption text-muted-foreground">
@@ -66,7 +69,10 @@ export default async function SettingsPage() {
             </p>
           </div>
           <div>
-            <a href="/api/export/notes" className="text-body-sm text-brand hover:underline">
+            <a
+              href="/api/export/notes"
+              className="text-body-sm text-foreground underline-offset-4 hover:underline"
+            >
               Download notes (JSON) ↓
             </a>
             <p className="mt-1 text-caption text-muted-foreground">
