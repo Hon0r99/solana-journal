@@ -1,7 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import type { TemplateField } from "@/lib/notes/fields";
 import type { NoteAnswerValue, NoteData } from "@/lib/notes/serialize";
 import {
@@ -21,6 +32,8 @@ export interface TemplateOption {
 }
 
 type SaveStatus = "idle" | "saving" | "saved" | "error";
+
+const NO_TEMPLATE = "none";
 
 export function NoteForm({
   tradeId,
@@ -152,98 +165,88 @@ export function NoteForm({
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10 pb-24">
       {/* Template selector */}
-      <div className="flex flex-wrap items-center gap-3">
-        <label htmlFor="template" className="text-sm text-muted-foreground">
-          Template
-        </label>
-        <select
-          id="template"
-          value={templateId ?? ""}
-          onChange={(e) => changeTemplate(e.target.value || null)}
-          className="h-9 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">
+        <span className="text-muted-foreground">Template</span>
+        <Select
+          value={templateId ?? NO_TEMPLATE}
+          onValueChange={(v) => changeTemplate(v === NO_TEMPLATE ? null : v)}
         >
-          <option value="">No template</option>
-          {templates.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-              {t.isSystem ? " (system)" : ""}
-            </option>
-          ))}
-        </select>
-        <SaveIndicator status={status} />
+          <SelectTrigger className="w-auto min-w-[12rem]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_TEMPLATE}>No template</SelectItem>
+            {templates.map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.name}
+                {t.isSystem ? " (system)" : ""}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="text-caption text-muted-foreground">
+          Switching templates may discard answers not in the new one.
+        </span>
       </div>
 
-      {/* Before the trade */}
-      {preFields.length > 0 ? (
-        <Section title="Before the trade" defaultOpen={hasAnyAnswer(pre, preFields)}>
-          {preFields.map((f) => (
-            <FieldInput
-              key={f.id}
-              field={f}
-              value={pre[f.id]}
-              onChange={(v) => setAnswer("pre", f.id, v)}
-            />
-          ))}
-        </Section>
-      ) : null}
-
-      {/* After the trade */}
-      {postFields.length > 0 ? (
-        <Section title="After the trade" defaultOpen={hasAnyAnswer(post, postFields)}>
-          {postFields.map((f) => (
-            <FieldInput
-              key={f.id}
-              field={f}
-              value={post[f.id]}
-              onChange={(v) => setAnswer("post", f.id, v)}
-            />
-          ))}
-        </Section>
-      ) : null}
-
       {/* Tags */}
-      <div className="space-y-2">
-        <p className="text-sm font-medium">Tags</p>
+      <FormField label="Tags" hint="Surface patterns across trades — e.g. #fomo, #revenge, #plan.">
         <TagInput
           pool={tagPool}
           selectedIds={selectedTagIds}
           onChange={setSelectedTagIds}
           onCreate={createTag}
         />
-      </div>
+      </FormField>
+
+      {/* Before the trade */}
+      {preFields.length > 0 ? (
+        <Section title="Before the trade" helper="Reconstruct your thinking. Be honest.">
+          {preFields.map((f) => (
+            <FieldRow key={f.id} field={f}>
+              <FieldInput field={f} value={pre[f.id]} onChange={(v) => setAnswer("pre", f.id, v)} />
+            </FieldRow>
+          ))}
+        </Section>
+      ) : null}
+
+      {/* After the trade */}
+      {postFields.length > 0 ? (
+        <Section title="After the trade" helper="Did your plan work?">
+          {postFields.map((f) => (
+            <FieldRow key={f.id} field={f}>
+              <FieldInput field={f} value={post[f.id]} onChange={(v) => setAnswer("post", f.id, v)} />
+            </FieldRow>
+          ))}
+        </Section>
+      ) : null}
 
       {/* External link */}
-      <div className="space-y-1.5">
-        <label htmlFor="external-link" className="text-sm font-medium">
-          External link <span className="text-muted-foreground">(optional)</span>
-        </label>
-        <input
-          id="external-link"
+      <FormField label="External link" hint="Optional — a tweet, news article, or chart.">
+        <Input
           type="url"
           inputMode="url"
           value={externalLink}
-          placeholder="Link to a tweet, news article, chart…"
+          placeholder="https://…"
           onChange={(e) => setExternalLink(e.target.value)}
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
-      </div>
+      </FormField>
 
-      {/* Actions */}
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
-        <Button onClick={() => void doSave()} disabled={status === "saving"} size="sm">
-          {status === "saving" ? "Saving…" : "Save reflection"}
-        </Button>
-        {exists ? (
-          <button
-            type="button"
-            onClick={() => void removeNote()}
-            className="text-sm text-muted-foreground hover:text-negative"
-          >
-            Delete reflection
-          </button>
-        ) : null}
+      {/* Sticky action bar */}
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:mx-0 sm:px-0">
+        <SaveIndicator status={status} />
+        <div className="flex items-center gap-2">
+          {exists ? (
+            <Button variant="ghost" size="sm" onClick={() => void removeNote()}>
+              Delete
+            </Button>
+          ) : null}
+          <Button size="sm" onClick={() => void doSave()} disabled={status === "saving"}>
+            {status === "saving" ? "Saving…" : "Save reflection"}
+          </Button>
+        </div>
       </div>
     </div>
   );
@@ -255,45 +258,58 @@ function filterByKeys(data: NoteData, keep: Set<string>): NoteData {
   return next;
 }
 
-function hasAnyAnswer(data: NoteData, fields: TemplateField[]): boolean {
-  return fields.some((f) => data[f.id] !== undefined);
+const isLesson = (field: TemplateField) => /lesson/i.test(field.label) || /lesson/i.test(field.id);
+
+// Wraps a field; the "Lesson" field gets a subtle accent — it's the point of the reflection.
+function FieldRow({ field, children }: { field: TemplateField; children: React.ReactNode }) {
+  if (isLesson(field)) {
+    return (
+      <div className="rounded-r-md border-l-2 border-brand/50 bg-brand/5 py-3 pl-4 pr-3">
+        {children}
+      </div>
+    );
+  }
+  return <>{children}</>;
 }
 
 function Section({
   title,
-  defaultOpen,
+  helper,
   children,
 }: {
   title: string;
-  defaultOpen: boolean;
+  helper: string;
   children: React.ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="rounded-lg border border-border">
-      <summary className="cursor-pointer select-none px-5 py-3 text-sm font-medium">
-        {title}
-      </summary>
-      <div className="space-y-5 border-t border-border px-5 py-5">{children}</div>
-    </details>
+    <section className="space-y-5">
+      <div>
+        <h2 className="text-h2">{title}</h2>
+        <p className="mt-1 text-caption text-muted-foreground">{helper}</p>
+      </div>
+      {children}
+    </section>
   );
 }
 
 function SaveIndicator({ status }: { status: SaveStatus }) {
-  const text =
-    status === "saving"
-      ? "Saving…"
-      : status === "saved"
-        ? "Saved"
-        : status === "error"
-          ? "Couldn't save"
-          : "";
-  if (!text) return null;
-  return (
-    <span
-      className={status === "error" ? "text-sm text-negative" : "text-sm text-muted-foreground"}
-      aria-live="polite"
-    >
-      {text}
-    </span>
-  );
+  if (status === "saving") {
+    return <span className="text-caption text-muted-foreground">Saving…</span>;
+  }
+  if (status === "saved") {
+    return (
+      <span className="flex items-center gap-1 text-caption text-muted-foreground" aria-live="polite">
+        <Check className="h-3.5 w-3.5 text-positive" />
+        Saved
+      </span>
+    );
+  }
+  if (status === "error") {
+    return (
+      <span className="text-caption text-negative" aria-live="polite">
+        Couldn&apos;t save — retry
+      </span>
+    );
+  }
+  return <span className="text-caption text-muted-foreground">Autosaves as you write</span>;
 }

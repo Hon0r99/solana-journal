@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 
 export interface TagOption {
   id: string;
@@ -59,25 +61,22 @@ export function TagInput({
       {selected.length > 0 ? (
         <div className="flex flex-wrap gap-1.5">
           {selected.map((t) => (
-            <span
-              key={t.id}
-              className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs text-secondary-foreground"
-            >
+            <Badge key={t.id} variant="tag" className="pr-1">
               #{t.name}
               <button
                 type="button"
                 onClick={() => remove(t.id)}
                 aria-label={`Remove ${t.name}`}
-                className="text-muted-foreground hover:text-foreground"
+                className="ml-0.5 rounded-full p-0.5 hover:bg-brand/15"
               >
-                ×
+                <X className="h-3 w-3" />
               </button>
-            </span>
+            </Badge>
           ))}
         </div>
       ) : null}
 
-      <input
+      <Input
         type="text"
         value={query}
         placeholder="Add a tag…"
@@ -90,7 +89,6 @@ export function TagInput({
             else if (suggestions[0]) add(suggestions[0].id);
           }
         }}
-        className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
 
       {query.trim() ? (
@@ -100,7 +98,7 @@ export function TagInput({
               type="button"
               key={t.id}
               onClick={() => add(t.id)}
-              className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+              className="rounded-full border border-border px-2.5 py-1 text-caption text-muted-foreground transition-colors hover:text-foreground"
             >
               #{t.name}
             </button>
@@ -110,10 +108,7 @@ export function TagInput({
               type="button"
               onClick={() => void create()}
               disabled={creating}
-              className={cn(
-                "rounded-full border border-dashed border-border px-2.5 py-1 text-xs",
-                "text-foreground hover:bg-accent disabled:opacity-50",
-              )}
+              className="rounded-full border border-dashed border-border px-2.5 py-1 text-caption text-foreground transition-colors hover:bg-accent disabled:opacity-50"
             >
               {creating ? "Creating…" : `Create #${q}`}
             </button>

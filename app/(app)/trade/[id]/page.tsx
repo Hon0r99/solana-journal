@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/session";
 import {
   getNoteByTradeId,
@@ -14,9 +14,24 @@ import { aggregateRealizedSells } from "@/lib/pnl/aggregator";
 import { parseTemplateFields } from "@/lib/notes/fields";
 import { parseNoteData } from "@/lib/notes/serialize";
 import { defaultTemplateIdForStyle } from "@/lib/notes/system-templates";
-import { formatLeg, formatSignedSol, formatSignedUsd } from "@/lib/format";
+import { formatLegParts, formatSignedSol, formatSignedUsd } from "@/lib/format";
+import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { NoteForm, type TemplateOption } from "@/components/templates/note-form";
+
+const dateFmt = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+const timeFmt = new Intl.DateTimeFormat("en-US", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+  timeZone: "UTC",
+});
 
 export default async function TradeNotePage({
   params,
@@ -60,66 +75,67 @@ export default async function TradeNotePage({
   const initialTemplateId =
     note?.template_id ?? paramTemplate ?? defaultTemplateIdForStyle(user.trading_style);
 
-  const headerRows: { label: string; value: ReactNode }[] = [
-    { label: "When", value: new Date(trade.block_time).toUTCString() },
-    { label: "DEX", value: trade.dex },
-    {
-      label: "Sold",
-      value: formatLeg(
-        trade.token_in_symbol,
-        trade.token_in_mint,
-        trade.token_in_amount,
-        trade.token_in_decimals,
-      ),
-    },
-    {
-      label: "Received",
-      value: formatLeg(
-        trade.token_out_symbol,
-        trade.token_out_mint,
-        trade.token_out_amount,
-        trade.token_out_decimals,
-      ),
-    },
-  ];
+  const dt = new Date(trade.block_time);
+  const soldLeg = formatLegParts(
+    trade.token_in_symbol,
+    trade.token_in_mint,
+    trade.token_in_amount,
+    trade.token_in_decimals,
+  );
+  const receivedLeg = formatLegParts(
+    trade.token_out_symbol,
+    trade.token_out_mint,
+    trade.token_out_amount,
+    trade.token_out_decimals,
+  );
 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
-      <div>
-        <Link href="/journal" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Back to journal
-        </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">Trade reflection</h1>
-      </div>
+      <Link
+        href="/journal"
+        className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "-ml-3")}
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to journal
+      </Link>
 
-      {/* Header card: the trade facts */}
-      <div className="rounded-lg border border-border bg-card text-card-foreground">
-        <dl className="divide-y divide-border">
-          {headerRows.map((row) => (
-            <div key={row.label} className="flex justify-between gap-4 px-5 py-3 text-sm">
-              <dt className="text-muted-foreground">{row.label}</dt>
-              <dd className="text-right tabular-nums">{row.value}</dd>
-            </div>
-          ))}
-          {realized ? (
-            <div className="flex justify-between gap-4 px-5 py-3 text-sm">
-              <dt className="text-muted-foreground">Realized P/L</dt>
-              <dd
-                className={cn(
-                  "text-right tabular-nums",
-                  realized.pnlUsd > 0 && "text-positive",
-                  realized.pnlUsd < 0 && "text-negative",
-                )}
-              >
-                {formatSignedUsd(realized.pnlUsd)}
-                <span className="ml-2 text-muted-foreground">
+      {/* Narrative summary — what happened, not an accounting table */}
+      <Card className="p-8">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-h3 text-foreground">{dateFmt.format(dt)}</p>
+            <p className="mt-0.5 font-mono text-caption tabular-nums text-muted-foreground">
+              {timeFmt.format(dt)} UTC
+            </p>
+          </div>
+          <div className="text-right">
+            {realized ? (
+              <>
+                <p
+                  className={cn(
+                    "text-h1 tabular-nums sm:text-display",
+                    realized.pnlUsd > 0 && "text-positive",
+                    realized.pnlUsd < 0 && "text-negative",
+                  )}
+                >
+                  {formatSignedUsd(realized.pnlUsd)}
+                </p>
+                <p className="mt-1 text-body-sm tabular-nums text-muted-foreground">
                   {formatSignedSol(realized.pnlSol)}
-                </span>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-      </div>
+                </p>
+              </>
+            ) : (
+              <p className="text-body-sm text-muted-foreground">Position opened</p>
+            )}
+          </div>
+        </div>
+        <p
+          className="mt-6 text-body text-foreground/80"
+          title={`Sold ${soldLeg.exact} for ${receivedLeg.exact} on ${trade.dex}`}
+        >
+          Sold {soldLeg.compact} for {receivedLeg.compact} on {trade.dex}.
+        </p>
+      </Card>
 
       {/* The note — the central artifact */}
       <NoteForm
@@ -136,20 +152,18 @@ export default async function TradeNotePage({
 
       {/* Raw trade data for the curious / debugging */}
       <details className="rounded-lg border border-border">
-        <summary className="cursor-pointer select-none px-5 py-3 text-sm text-muted-foreground">
+        <summary className="cursor-pointer select-none px-5 py-3 text-body-sm text-muted-foreground">
           View raw trade data
         </summary>
-        <div className="space-y-2 border-t border-border px-5 py-4 text-xs">
-          <p>
-            <a
-              href={`https://solscan.io/tx/${trade.transaction_signature}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-muted-foreground hover:text-foreground"
-            >
-              View on Solscan ↗
-            </a>
-          </p>
+        <div className="space-y-2 border-t border-border px-5 py-4 text-caption">
+          <a
+            href={`https://solscan.io/tx/${trade.transaction_signature}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand hover:underline"
+          >
+            View on Solscan ↗
+          </a>
           <pre className="overflow-x-auto whitespace-pre-wrap break-all text-muted-foreground">
             {trade.raw_data ?? "—"}
           </pre>
