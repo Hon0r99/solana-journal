@@ -21,6 +21,26 @@ deferring something on purpose. Trivial or self-explanatory choices don't need a
 
 ---
 
+## 2026-05-23 — `cn()` must teach tailwind-merge the custom design-system tokens
+
+**Context:** the trade-row PnL never looked dominant despite being `text-h3` (18px/600) in the
+source. Measuring the rendered element showed **16px / weight 400** and a className of
+`tabular-nums text-negative` — `text-h3` had been **stripped**. Root cause: `cn()` is
+`twMerge(clsx(...))`, and tailwind-merge (v3) doesn't know our Tailwind v4 `@theme` tokens
+(`text-h3`, `text-positive`, …). It lumped `text-h3` and `text-negative` into one "text-*"
+conflict group and kept only the last one. This silently hit **every** `cn()` that combined a
+custom size token with a custom color token — also the trade-reflection hero (mobile fell back
+to 16px because `text-h1` was dropped while the `sm:text-display` variant survived).
+**Decision:** extend tailwind-merge via `extendTailwindMerge` so the custom type-scale tokens are
+registered in the `font-size` class-group and the semantic colors in `text-color`. Size and color
+are then independent and both survive. One change in `lib/utils.ts` fixes every call site.
+**Why:** the alternative (inline styles or moving size onto parent wrappers per component) is
+piecemeal and fragile; standard size classes (`text-xl`) don't exist here because `@theme`
+replaced the default scale. *Verified by re-measuring:* row PnL now 18px/600, mobile hero 32px,
+desktop hero 48px.
+**Consequences:** any *new* custom `text-*` token added to `@theme` must also be added to the
+`cn()` class-group lists, or it can be stripped when combined with another `text-*` class.
+
 ## 2026-05-23 — Sync indicator becomes a manual (rate-limited) "Sync now" trigger
 
 **Context:** visual-polish Fix 3.4 wants the "Synced Xh ago" indicator to be actionable. This

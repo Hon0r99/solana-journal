@@ -93,9 +93,9 @@ export function TradeRow({ trade }: { trade: JournalTradeVM }) {
         {trade.pnlUsd != null ? (
           <span
             className={cn(
-              "text-h3 tabular-nums",
-              trade.pnlUsd > 0 && "text-positive",
-              trade.pnlUsd < 0 && "text-negative",
+              "text-h3 font-semibold tabular-nums",
+              trade.pnlUsd > 0 && "text-positive-strong",
+              trade.pnlUsd < 0 && "text-negative-strong",
             )}
           >
             {formatSignedUsd(trade.pnlUsd)}

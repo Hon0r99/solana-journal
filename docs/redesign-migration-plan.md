@@ -437,8 +437,13 @@ two weeks) — screenshotted on desktop + mobile (375px). typecheck clean, 41/41
 **Fixed (real issues):**
 
 - **Trade row hierarchy** — swap detail drops the redundant asset symbol and adds a subtle dex
-  tail (`100 → 0.8 SOL · jupiter`); PnL stays `text-h3`/600 and now reads dominant once the line
-  is decluttered. (`journal-data.ts` VM: `inLeg/outLeg/*Exact` → `swap/swapExact/dex`; `trade-row.tsx`.)
+  tail (`100 → 0.8 SOL · jupiter`). The PnL **wasn't actually `text-h3`** — `cn()`/tailwind-merge
+  was silently stripping the custom size token, rendering it at 16px/400. **Fixed at the root**
+  in `lib/utils.ts` (register the custom type-scale + color tokens with tailwind-merge — see
+  `docs/decisions.md`); the row PnL is now `text-h3` + `font-semibold` + `*-strong` color
+  (18px/600/emerald-700|rose-700, **measured**), clearly the dominant element. Same bug had
+  shrunk the mobile reflection hero to 16px (now 32px). (`journal-data.ts` VM:
+  `inLeg/outLeg/*Exact` → `swap/swapExact/dex`; `trade-row.tsx`; `lib/utils.ts`.)
 - **Filter bar** — rewritten as compact, inline, **instant** Select dropdowns (no Apply button,
   no bordered box); still server-side filtering via URL params, just client-navigated.
   (`filter-bar.tsx` now a client component.)
