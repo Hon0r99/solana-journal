@@ -4,29 +4,21 @@ Condensed working context for this project. Loaded every session. Full details l
 
 ## What this is
 
-A web SaaS **reflection-first trading journal** for Solana traders. It auto-imports
+A web **reflection-first trading journal** for Solana traders. It auto-imports
 on-chain swap transactions (via Helius), calculates realized PnL with FIFO accounting, and
 turns **every trade into a note**. The core mental model: each trade is something to
 reflect on — a pre-trade thesis and a post-trade lesson, captured through templates per
 trading style, navigable by tags that surface behavioral patterns. The product helps
 traders get *better*, not just count PnL.
 
-This is a **pivot** from a plain PnL tracker — a saturated space (Axiom, Photon, GMGN,
-CoinStats, Zerion, the defunct Step Finance) — into a journal that fills a gap no one in
-Solana addresses. Inspired by Edgewonk / Tradesnote / JournalPlus in traditional markets,
-but native to on-chain data.
+This is a **pivot** from a plain PnL tracker into a journal, inspired by trading journals
+in traditional markets but native to on-chain data.
 
-- **Target user:** Solana trader who wants to improve, not just see numbers — willing to
-  pay a premium for a tool that drives reflection.
-- **Pricing:** $10/month or $99/year (lifetime $149 optional later) — premium positioning
-  justifies the price; the journal is the value, not the tracker.
-- **Nature:** indie product, MVP++ scope, fast iteration, no team. Goal: $500/month MRR
-  (50 paying users) within 3 months; $1.5–2k MRR within 6 months; near-zero operating cost.
+- **Target user:** Solana trader who wants to improve, not just see numbers.
+- **Nature:** personal project, MVP++ scope, fast iteration, near-zero operating cost.
 - **Tagline:** "Every trade, a note. Every note, a lesson."
 - **Positioning:** "The reflection-first trading journal for Solana."
-- **North-star metric (track from day 1):** journaling rate — % of trades with notes. If
-  users don't journal, the product isn't working (they're just using it as a tracker).
-  Target: 30%+ of trades journaled within 30 days of signup for active users.
+- **Key product metric:** journaling rate — % of trades with notes.
 
 ## Tech stack
 
@@ -39,7 +31,7 @@ but native to on-chain data.
 - **File storage:** Cloudflare R2 — trade screenshots only. New binding; the screenshot
   feature is optional/low-priority, so the R2 bucket can come later (flag before wiring).
 - **Auth:** custom magic link (email + signed token), **no passwords ever**
-- **Payments:** Stripe Payment Links (monthly $10, yearly $99) + webhook
+- **Payments:** Stripe Payment Links (monthly + yearly) + webhook — implemented, disabled (beta access)
 - **Email:** Resend (magic links + payment confirmations)
 - **External APIs:** Helius (tx parsing, free tier), Jupiter Price API (token prices, free)
 - **UI:** shadcn/ui + Tailwind CSS
@@ -48,13 +40,14 @@ but native to on-chain data.
 - **Forms:** react-hook-form + zod
 - **Package manager:** pnpm
 
-Every service is chosen to run on a free tier. The only fixed cost is the domain (~$12/yr).
+Every service is chosen to run on a free tier.
 
 ## Core constraints
 
 - **Free tier first.** Respect: Cloudflare Workers 100k req/day, D1 5M reads/100k writes
   per day, Helius 100k calls/month, Resend 3000 emails/month.
-- **History scope: 30 days, expandable to 6 months.** Initial sync pulls the last 30 days.
+- **History scope: 7 days, expandable to 6 months.** Initial sync pulls the last 7 days
+  (`HISTORY_INITIAL_DAYS`).
   Users can extend in 30-day steps from `/journal` up to a **6-month hard cap** — never
   beyond. (Replaces the old "last 1000 transactions" rule. A journal is forward-looking;
   unbounded history is not the product.)
@@ -152,9 +145,9 @@ These were considered and consciously pushed to later tiers (see `docs/roadmap.m
 
 ## Current scope (MVP++ / journal v1 — Tier 1)
 
-**Must have:** landing page with new positioning + pricing ($10/mo, $99/yr) · email +
+**Must have:** landing page with new positioning · email +
 wallet onboarding · magic link auth · **3-screen onboarding flow** (what-this-is → trading
-style → journal your first trade) · initial sync of last 30 days, expandable to 6 months ·
+style → journal your first trade) · initial sync of last 7 days, expandable to 6 months ·
 **this-week dashboard** (week PnL vs last week, # trades, journaling rate, "trades needing
 reflection" prompts, quick template launchers, recent journaled trades) · **`/journal`
 timeline** grouped by day with filters (tag, template, journaled, PnL direction) · **trade/
