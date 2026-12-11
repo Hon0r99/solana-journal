@@ -147,7 +147,7 @@ Legend: `[ ]` todo · `[~]` in progress · `[x]` done.
 - **Commit:** `feat: positions page`
 
 ## Phase 8 — Payments + trial gating
-*Goal: turn the trial into revenue.*
+*Goal: gate the app behind the trial / subscription.*
 
 - [x] Trial set at signup (7 days) — confirmed (Phase 1 `createUser`).
 - [x] `lib/subscription.ts` `hasActiveAccess`; `(app)` layout gates ALL app pages — renders

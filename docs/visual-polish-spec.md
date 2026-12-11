@@ -30,8 +30,6 @@ These principles guide every decision below. When in doubt during implementation
 
 **4. The journal is the product.** Anything that distracts from reflection (raw data dumps, technical metadata, redundant CTAs) is a problem.
 
-**5. Premium price needs premium feel.** Product is positioned at $10-15/month. Every screen must justify that.
-
 ---
 
 ## Sprint 1 — Critical fixes (one day, maximum impact)

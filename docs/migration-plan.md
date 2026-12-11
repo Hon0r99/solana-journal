@@ -99,8 +99,8 @@ Onboarding gating: in `app/(app)/layout.tsx`, redirect users with
   `trade_notes` and updates `trades.note_id`/`has_note`. (Rename route; redirect `/trades/[id]`.)
 - **`settings/page.tsx`** — add a **Trading style** selector and a **Data export** (notes as
   JSON) section. Keep existing email/wallet/subscription/danger sections.
-- **`(marketing)/page.tsx`** and **`pricing/page.tsx`** — new positioning + tagline; prices
-  $10/mo and $99/yr. Update the Stripe link env usage accordingly.
+- **`(marketing)/page.tsx`** and **`pricing/page.tsx`** — new positioning + tagline; update
+  the Stripe link env usage for monthly + yearly.
 
 ## 4. Pages to deprecate / de-emphasize
 
@@ -157,7 +157,7 @@ programmatic read / webhook → Route Handler).
   building it).
 - **Drag-and-drop library** for the template builder field reordering (e.g. `dnd-kit`) —
   *only if* a lightweight HTML5 drag or move up/down buttons won't do. Flag before adding.
-- **Stripe** — recreate Payment Links for $10/mo + $99/yr (subscriptions) and update env link
+- **Stripe** — recreate Payment Links for monthly + yearly (subscriptions) and update env link
   vars; webhook logic mostly stands (distinguish monthly vs yearly by interval).
 - No other new runtime deps expected — notes/templates/tags are CRUD over D1, rendered with
   the existing shadcn-style primitives + react-hook-form + zod.
@@ -178,7 +178,7 @@ Build in dependency order so each step is verifiable on its own:
    seeding.
 8. **Templates management** (`/templates`, builder).
 9. **Settings** additions (trading style, JSON export) + **marketing/pricing** refresh +
-   Stripe price update.
+   Stripe Payment Link update.
 10. **Daily cron** + (optional) **R2 screenshots**.
 11. **Polish:** mobile pass on the note page, empty states, "revenge" badge, PostHog event for
     journaling rate.
@@ -201,11 +201,11 @@ aggregator, magic-link auth + sessions, Stripe webhook verification, the `positi
 
 ## Phase 12 — Landing page build
 
-> Status: in progress (2026-05-23). Full spec in `docs/landing-spec.md`.
+> Status: in progress (2026-05-23).
 
 The current `(marketing)/page.tsx` is a bare hero. Phase 12 replaces it with a full marketing
-page that explains the product, differentiates from trackers/terminals, addresses
-skepticism, and converts visitors into trial users. This is marketing UI only — no schema,
+page that explains the product and how it differs from trackers/terminals. This is
+marketing UI only — no schema,
 API, or data-model changes.
 
 **Scope (one section at a time, screenshot + review after each):**
@@ -216,7 +216,7 @@ API, or data-model changes.
 3. How it works — 3 steps with real screenshots.
 4. Features — alternating image/text rows (4–5 features) with real screenshots.
 5. Who this is for / isn't — two-column qualify/disqualify list.
-6. Pricing — monthly + annual cards (annual recommended), matching Stripe links.
+6. Pricing — monthly + annual plan cards linked to the Stripe Payment Links.
 7. FAQ — accordion, collapsed by default.
 8. Final CTA.
 9. Footer — brand / product / connect columns (placeholder social + legal links).
@@ -229,4 +229,4 @@ API, or data-model changes.
 - All imagery uses real product screenshots from the running app, served via Next `<Image>`
   from `public/` (new directory). Hero image preloaded; below-fold images lazy-loaded.
 - Mobile-first responsive for every section. Target Lighthouse mobile ≥ 90.
-- Follows `docs/design-system.md` invariants and `docs/landing-spec.md` "What NOT to include".
+- Follows `docs/design-system.md` invariants.

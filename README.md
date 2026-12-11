@@ -8,8 +8,6 @@ note: a pre-trade thesis and a post-trade lesson, captured through templates for
 trading style and organized with tags that surface behavioral patterns. The goal is to
 help traders get better, not just count PnL.
 
-**Live (closed beta):** https://solana-trading-journal.pose1don-dance.workers.dev
-
 <!-- Screenshots: replace the placeholders below with real images (e.g. docs/screenshots/*.png). -->
 | Dashboard | Trade note |
 | --- | --- |
@@ -33,15 +31,9 @@ help traders get better, not just count PnL.
   status and PnL direction.
 - **This-week dashboard.** Week PnL vs last week, trade count, journaling rate, and the
   trades still waiting for a reflection.
-- **Magic-link auth.** Email only, no passwords.
-- **Stripe subscription** (monthly or yearly via Stripe Payment Links, synced by a
-  webhook) with a **7-day free trial**.
+- **Magic-link auth.** Email only, no passwords. With `AUTH_MODE = "manual"` (the default
+  in `wrangler.toml`) the link is returned in the sign-in response instead of being emailed.
 - **JSON export** of all notes from Settings.
-
-> During the closed beta, new accounts get full access with no trial or billing, and the
-> magic link is returned directly in the sign-in response instead of being emailed
-> (`AUTH_MODE = "manual"` in `wrangler.toml`). Trial and Stripe billing are implemented
-> and come back when the beta ends.
 
 ## Engineering notes
 
@@ -56,13 +48,15 @@ help traders get better, not just count PnL.
   subrequest limits (see [`docs/decisions.md`](docs/decisions.md)).
 - **Raw SQL, no ORM.** Parameterized D1 queries behind typed wrappers; schema changes go
   through numbered SQL migrations in [`migrations/`](migrations).
+- **Billing code is present but switched off.** A Stripe integration (Payment Links +
+  webhook) and trial gating exist in the codebase; new accounts currently get full access.
 - **Flexible notes without schema churn.** Templates define their fields as JSON, and
   answers are stored as JSON keyed by field id, so new fields need no new columns.
 
 ## Tech stack
 
 Next.js 15 (App Router) · Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`) ·
-Cloudflare D1 (SQLite) · custom magic-link auth · Stripe Payment Links · Resend ·
+Cloudflare D1 (SQLite) · custom magic-link auth · Stripe (disabled) · Resend ·
 Helius, CoinGecko and Jupiter APIs · shadcn/ui + Radix + Tailwind CSS v4 · Recharts ·
 react-hook-form + zod · PostHog · vitest · pnpm.
 
@@ -93,12 +87,12 @@ Runtime secrets (`.dev.vars` locally, `pnpm wrangler secret put <NAME>` in produ
 | --- | --- | --- |
 | `HELIUS_API_KEY` | yes | Helius transaction fetching |
 | `MAGIC_LINK_SIGNING_SECRET` | yes | sign / verify magic-link tokens |
-| `STRIPE_WEBHOOK_SECRET` | yes | verify Stripe webhook signatures |
+| `STRIPE_WEBHOOK_SECRET` | billing only | verify Stripe webhook signatures |
 | `STRIPE_SECRET_KEY` | no | Stripe SDK initialization |
-| `STRIPE_PAYMENT_LINK_MONTHLY` | no | monthly subscription Payment Link URL |
-| `STRIPE_PAYMENT_LINK_YEARLY` | no | yearly subscription Payment Link URL |
-| `STRIPE_PAYMENT_LINK_LIFETIME` | no | optional one-time Payment Link URL |
-| `RESEND_API_KEY` | when `AUTH_MODE = "email"` | magic-link and payment emails |
+| `STRIPE_PAYMENT_LINK_MONTHLY` | no | Stripe Payment Link URL (monthly plan) |
+| `STRIPE_PAYMENT_LINK_YEARLY` | no | Stripe Payment Link URL (yearly plan) |
+| `STRIPE_PAYMENT_LINK_LIFETIME` | no | Stripe Payment Link URL (one-time plan) |
+| `RESEND_API_KEY` | when `AUTH_MODE = "email"` | magic-link and confirmation emails |
 | `COINGECKO_API_KEY` | no | historical SOL/USD prices (avoids rate limits) |
 | `CRON_SECRET` | no | bearer secret for the daily `GET /api/cron/sync` |
 
@@ -106,7 +100,7 @@ Plain vars and bindings in `wrangler.toml`:
 
 | Name | Purpose |
 | --- | --- |
-| `AUTH_MODE` | `manual` (beta: link returned in the response) or `email` (sent via Resend) |
+| `AUTH_MODE` | `manual` (link returned in the response) or `email` (sent via Resend) |
 | `DB` | D1 database binding |
 | `ASSETS` | static assets produced by the OpenNext build |
 
@@ -132,8 +126,7 @@ pnpm db:migrate:remote
 pnpm run deploy
 ```
 
-Stripe Payment Links and the webhook endpoint (`/api/stripe/webhook`) are configured in
-the Stripe dashboard. The daily background sync is `GET /api/cron/sync`, called by a
+The daily background sync is `GET /api/cron/sync`, called by a
 scheduler with `Authorization: Bearer $CRON_SECRET`.
 
 ## Documentation
@@ -146,3 +139,7 @@ scheduler with `Authorization: Bearer $CRON_SECRET`.
 - [`docs/external-apis.md`](docs/external-apis.md): Helius, Jupiter, CoinGecko, Stripe,
   Resend integration details.
 - [`docs/design-system.md`](docs/design-system.md): visual language and UI invariants.
+
+## License
+
+[MIT](LICENSE)

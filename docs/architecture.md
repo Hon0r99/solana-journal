@@ -196,13 +196,13 @@ Onboarding routes are auth-required but do **not** require completed onboarding.
 4. Recalculate positions for affected tokens (FIFO).
 5. Update `sync_jobs.last_synced_at`.
 
-### Payment flow (unchanged shape, new prices)
-7-day trial → Stripe Payment Link ($10/mo or $99/yr) → webhook updates subscription status.
+### Payment flow (implemented; disabled during the beta)
+7-day trial → Stripe Payment Link (monthly or yearly) → webhook updates subscription status.
 
 ## Pages and routes
 
 ### Marketing
-- `/` — landing (new positioning) · `/pricing` — $10/mo and $99/yr (lifetime $149 later).
+- `/` — landing (new positioning) · `/pricing` — plan cards linked to the Stripe Payment Links.
 
 ### Onboarding
 - `/start` — email + wallet input (existing) · `/auth/verify` — magic link landing

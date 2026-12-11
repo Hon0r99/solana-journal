@@ -31,7 +31,7 @@ communicate three qualities:
 
 **Anti-references — what we are NOT:**
 
-- Not Axiom / Photon / GMGN trading terminals — loud and aggressive.
+- Not trading terminals — loud and aggressive.
 - Not generic crypto dashboards with neon and gradients.
 - Not consumer fitness apps with badges and streaks.
 - Not Notion — too plain, no domain personality.

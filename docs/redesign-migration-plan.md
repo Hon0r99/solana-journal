@@ -386,7 +386,7 @@ tests + build green; shared TradeRow identical across dashboard/journal/tags.
 > highlight (`components/shared/app-nav.tsx`); **3.8** microcopy (template-switch hint, external
 > link hint, tag placeholder); **3.9/3.10** focus rings on the primary clickable rows/cards;
 > **3.12** direction-icon color hints. Also hardened `note-form` so autosave/"Done" never
-> persists an empty, template-only note (would falsely inflate the journaling-rate north-star
+> persists an empty, template-only note (would falsely inflate the journaling-rate
 > metric). **Consciously not done:** **3.11** the `formatNumber(value,type)` *rewrite* — the
 > existing `lib/format.ts` helpers already encode the rules; a wholesale refactor of working,
 > widely-used formatters wasn't warranted (audited instead). **3.7** mobile QA relies on
@@ -465,7 +465,7 @@ two weeks) — screenshotted on desktop + mobile (375px). typecheck clean, 41/41
 
 **Also hardened (found while verifying):** `note-form` never persists an empty, template-only
 note (autosave-after-delete / "Done" on an untouched trade) — protects the journaling-rate
-north-star metric. (Shipped in Phase 11; re-confirmed live: tagging a trade flips it to journaled,
+metric. (Shipped in Phase 11; re-confirmed live: tagging a trade flips it to journaled,
 rate 0% → 14%.)
 
 **Deliberately deferred / not done** (kept out of a pure-polish sprint): trade-row `%` return +

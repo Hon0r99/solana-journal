@@ -68,7 +68,7 @@ those limits.
 
 - **Used for:** payments.
 - **Setup:** two Payment Links created manually in the Stripe dashboard
-  (**monthly $10, yearly $99**; lifetime $149 optional later). Each link includes
+  (**monthly** and **yearly**; a one-time lifetime link is optional). Each link includes
   `client_reference_id=user_id` and a prefilled `customer_email`. Both monthly and yearly
   are subscriptions (`mode=subscription`); map the price/interval to `subscription_type`.
 - **Webhook endpoint:** `/api/stripe/webhook`.
@@ -84,7 +84,7 @@ those limits.
   `client_reference_id` (user id) and `prefilled_email` to each link at render time.
 - **Mapping:** `checkout.session.completed` carries `client_reference_id` (→ user). Monthly
   and yearly are both `mode=subscription`; distinguish them by the subscription's price /
-  billing interval (→ `subscription_type`). If a lifetime ($149) link is added later it is
+  billing interval (→ `subscription_type`). If a lifetime link is added later it is
   `mode=payment`. Later subscription events are matched to the user via the stored
   `stripe_customer_id`.
 

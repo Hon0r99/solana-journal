@@ -10,7 +10,7 @@
 The full journal-first product. Everything below ships before launch.
 
 ### Must have
-- Landing page with new positioning + pricing ($10/mo, $99/yr).
+- Landing page with the new positioning.
 - Email + wallet onboarding, magic link auth.
 - **3-screen onboarding flow:** what-this-is → trading style → journal your first trade
   (pre-populated from the largest recent win).
@@ -57,18 +57,3 @@ PnL · unrealized PnL on positions · cost basis adjustments / manual entry · P
 - Multi-chain.
 - Watchlist with pre-trade thesis (journal *before* entering).
 - Social / community features.
-
-## Success metrics (revised for premium pricing)
-
-- **MVP launch goal:** 10 paying users in the first 2 weeks at $10/mo (proof people pay a
-  premium for a journal, not just a tracker).
-- **3-month goal:** 50 paying users (~$500 MRR).
-- **6-month goal:** 150–200 paying users (~$1,500–2,000 MRR).
-- **12-month stretch:** 400+ paying users ($4,000+ MRR).
-
-**North-star product metric (track from day 1):** journaling rate per user (% of trades with
-notes). If users don't journal, the product isn't working — they're treating it as a
-tracker. Target: **30%+ of trades journaled within 30 days** of signup for active users.
-
-**Reassessment trigger:** if at 3 months we're well under target on either paying users or
-journaling rate, reassess positioning, onboarding friction, and price.

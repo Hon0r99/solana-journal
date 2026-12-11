@@ -89,7 +89,7 @@ continuing the redesign numbering; `migration-plan.md` (data migration) is untou
 ## 2026-05-23 — Visual redesign: design system + premium direction
 
 **Context:** the journal is functionally complete but the UI reads like an unstyled admin
-panel — below the bar for a premium ($10/mo) product. Captured a full design system
+panel — below the bar for a product meant to be used daily. Captured a full design system
 (`docs/design-system.md`), per-screen specs (`docs/redesign-spec.md`), and a phased rollout
 (`docs/redesign-migration-plan.md`). Implementation is **not** started — plan is under review.
 **Decisions:**
@@ -114,7 +114,7 @@ panel — below the bar for a premium ($10/mo) product. Captured a full design s
   notebook-grade reading comfort (wider whitespace, narrative summary card instead of a
   key-value table, larger body type, autosize textareas, example-rich placeholders that
   double as education). Dense data treatment is reserved for the dashboard/timeline.
-- **Explicit anti-references.** We are *not* Axiom/Photon/GMGN terminals (loud), generic
+- **Explicit anti-references.** We are *not* trading terminals (loud), generic
   crypto dashboards (neon/gradients), fitness apps (badges/streaks), or Notion (no domain
   personality). Direct references: Linear, Plaid, Mercury, Day One, Stripe Docs. Recorded so
   future UI calls have a fixed compass.
@@ -168,10 +168,9 @@ Tier 2 wires search.
 
 ## 2026-05-23 — Pivot: PnL tracker → reflection-first journal
 
-**Context:** the tracker MVP works, but "another Solana PnL tracker" sits in a saturated
-space (Axiom, Photon, GMGN, CoinStats, Zerion, the defunct Step Finance) with no defensible
-wedge. There is, however, no reflection-first *journal* native to Solana — the Edgewonk /
-Tradesnote / JournalPlus category from traditional markets has no on-chain equivalent.
+**Context:** the tracker MVP works, but a plain PnL tracker adds little on its own. What's
+missing on Solana is a reflection-first *journal* built on on-chain data, the kind of tool
+traditional-market traders already use.
 **Decision:** reposition the product around the mental model **"every trade is a note."** The
 trade/note page becomes the central artifact; the tracker becomes the data layer underneath
 it. Concretely:
@@ -179,8 +178,8 @@ it. Concretely:
   payments). Add structured notes, per-style templates, and tags. Dashboard shifts from
   all-time stats to *this week + journaling status*; the flat trades table becomes a
   day-grouped timeline.
-  *Why:* differentiation and a real reason to pay — reflection drives improvement, which a
-  PnL number alone doesn't. The north-star metric becomes journaling rate, not PnL accuracy.
+  *Why:* reflection drives improvement, which a PnL number alone doesn't. The key product
+  metric becomes journaling rate, not PnL accuracy.
 - **History limit: 30 days, expandable to a 6-month cap** (was "last 1000 transactions").
   *Why:* a journal is forward-looking; unbounded history isn't the value, and a bounded
   window keeps Helius usage low and the timeline focused. The 6-month wall is a product
@@ -189,10 +188,6 @@ it. Concretely:
   already happened on-chain); no pre-trade thesis on positions the user hasn't entered yet.
   *Why:* pre-trade journaling needs a watchlist/intent layer we don't have — deferred to
   Tier 4. The pre/post *sections* on a note are both filled retrospectively for now.
-- **Premium pricing: $10/mo, $99/yr** (was $5/mo, $29 lifetime). *Why:* a journal that
-  improves trading is worth more than a stat viewer; cheap pricing signals "commodity
-  tracker." Fewer, higher-intent users beats a race to the bottom. Lifetime $149 optional
-  later.
 - **Pre-built + custom templates** (4 system templates with `user_id = NULL`, plus a
   user-facing builder), with answers stored as `fields`/`*_data` JSON rather than a column
   per field. *Why:* trading styles differ enough that one form fits no one, but a fully
